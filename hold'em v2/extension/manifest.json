@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "Hold'em Tracker (Local Demo)",
+  "version": "0.0.1",
+  "description": "Local controlled/demo-only Hold'em tracker. No betting, no live-casino integration - reads only the bundled local practice page.",
+  "action": {
+    "default_title": "Hold'em Tracker"
+  },
+  "side_panel": {
+    "default_path": "src/sidepanel/index.html"
+  },
+  "background": {
+    "service_worker": "background/serviceWorker.js"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": ["content/demoContent.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "permissions": ["sidePanel", "storage", "activeTab"],
+  "commands": {
+    "capture-one-frame": {
+      "suggested_key": { "default": "Alt+Shift+K" },
+      "description": "Capture one frame and run the read-only card-recognition diagnostic (does not open the side panel)"
+    }
+  },
+  "host_permissions": [
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["background/opencv.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

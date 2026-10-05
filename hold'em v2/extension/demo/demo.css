@@ -1,0 +1,104 @@
+body {
+  font-family: system-ui, sans-serif;
+  background: #0b3d24;
+  color: #f2f2f2;
+  padding: 16px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+h1 {
+  font-size: 20px;
+  margin-bottom: 4px;
+}
+
+.notice {
+  background: #7a1f1f;
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+#demo-state {
+  display: flex;
+  gap: 24px;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 10px 14px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+  font-size: 15px;
+}
+
+.table {
+  border-collapse: collapse;
+  margin-bottom: 20px;
+}
+
+.table td {
+  padding: 4px 6px;
+  vertical-align: middle;
+}
+
+.table td:first-child {
+  font-weight: 600;
+  color: #cdeccd;
+  padding-right: 10px;
+  min-width: 70px;
+}
+
+.card-slot {
+  display: inline-block;
+  min-width: 44px;
+  height: 60px;
+  line-height: 60px;
+  text-align: center;
+  border-radius: 5px;
+  background: #063018;
+  border: 2px dashed #2f6b47;
+  color: #6fae86;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.card-slot.filled {
+  background: #fdfdfd;
+  color: #111;
+  border: 2px solid #fff;
+}
+
+.card-slot.filled.red {
+  color: #b40000;
+}
+
+section {
+  margin-bottom: 18px;
+}
+
+section h2 {
+  font-size: 14px;
+  color: #cdeccd;
+  margin: 0 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+button {
+  background: #144d2c;
+  color: #fff;
+  border: 1px solid #2f6b47;
+  border-radius: 4px;
+  padding: 6px 10px;
+  margin: 0 6px 6px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #1c6b3c;
+}
+
+button[aria-pressed="true"] {
+  outline: 2px solid #ffd166;
+}

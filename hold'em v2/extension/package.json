@@ -1,0 +1,34 @@
+{
+  "name": "holdem-tracker-extension",
+  "version": "0.0.1",
+  "private": true,
+  "description": "TypeScript core + Chrome Extension scaffold for the Hold'em Tracker, plus a local controlled/demo practice page. No live-casino integration, no betting automation - see phase notes.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:table-layout": "node scripts/verify-table-layout.cjs",
+    "test:content-script-lifecycle": "node scripts/verify-content-script-lifecycle.mjs",
+    "verify:real-chrome": "node scripts/real-chrome/verify-real-chrome.mjs",
+    "dev": "vite",
+    "build": "node scripts/clean-sidepanel-dist.mjs && vite build && vite build --config vite.background.config.ts && vite build --config vite.content.config.ts && node scripts/copy-opencv.mjs && node scripts/copy-manifest.mjs && node scripts/verify-dist.mjs",
+    "build:practice-local": "node scripts/clean-sidepanel-dist.mjs && vite build --mode practicelocal && vite build --config vite.background.config.ts --mode practicelocal && vite build --config vite.content.config.ts --mode practicelocal && node scripts/copy-opencv.mjs && node scripts/copy-manifest.mjs && node scripts/verify-dist.mjs --expect-local-api",
+    "verify": "node scripts/verify-dist.mjs",
+    "package": "npm run build && node scripts/package-release.mjs"
+  },
+  "dependencies": {
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.280",
+    "@types/node": "^26.6.3",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "jsdom": "^25.0.0",
+    "typescript": "^5.6.0",
+    "vite": "^5.4.0",
+    "vitest": "^2.1.0"
+  }
+}
