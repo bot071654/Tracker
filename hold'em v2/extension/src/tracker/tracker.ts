@@ -154,6 +154,15 @@ export interface TrackerOrchestratorConfig {
    */
   requireConfidentAnchors?: boolean;
   /**
+   * Submission integrity (Phase 28C). When true, a hand is not submitted while the frame being ingested shows, in any slot,
+   * a card other than the one CardMemory currently holds for that slot. This is a pure deferral: memory, phase and
+   * the stability count carry on, so the hand is submitted once the votes have converged on what the table shows.
+   * It stops a hand that was replaced in place from being recorded as a mixture of the old and the new cards while the
+   * old hand's votes still outweigh the new ones. Absent/false = exactly the previous behaviour. The visual-capture
+   * session sets it; the ground-truth DOM sessions do not.
+   */
+  requireFrameAgreement?: boolean;
+  /**
    * Pre-round history persistence (Phase 15). Defaults to an in-memory-only
    * no-op store, matching Phase 14's exact original behavior - inject
    * background/chromeHistoryStore.ts's createChromeHistoryStore() (done
@@ -171,6 +180,7 @@ export class TrackerOrchestrator {
   private readonly api: ApiClient;
   private readonly stableFramesRequired: number;
   private readonly requireConfidentAnchors: boolean;
+  private readonly requireFrameAgreement: boolean;
 
   private stable: StableState = { cards: null, count: 0 };
   // Which hand ingest() last acted on, and in which round (memory
@@ -199,6 +209,7 @@ export class TrackerOrchestrator {
     this.memory = new CardMemory(config.clearFrames ?? 1, config.confirmFrames ?? 1, config.handBoundary);
     this.stableFramesRequired = config.stableFramesRequired ?? 1;
     this.requireConfidentAnchors = config.requireConfidentAnchors ?? false;
+    this.requireFrameAgreement = config.requireFrameAgreement ?? false;
     this.historyStore = config.historyStore ?? createInMemoryOnlyHistoryStore();
     void this.hydrate();
   }
@@ -356,6 +367,10 @@ export class TrackerOrchestrator {
     // unanchored card gets such a read this returns here each frame - the stability count above keeps running, so
     // the hand is submitted on the very frame its last card is anchored.
     if (this.requireConfidentAnchors && this.memory.unanchoredSlots().length > 0) return;
+
+    // Phase 28C: what this frame shows must be what memory holds, slot for slot. A slot the frame does not show
+    // (null: occluded or not detected) says nothing and is skipped; a held card of null cannot match a shown one.
+    if (this.requireFrameAgreement && CARD_SLOTS.some((slot) => reading.seen[slot] !== null && reading.seen[slot] !== cards[slot])) return;
 
     let record: HandRecord;
     try {

@@ -43,6 +43,9 @@ export const VISUAL_SESSION_TRACKER_CONFIG = {
   // Phase 28B: a refused read (confident: false) still votes and can be the selected card, but a hand is only
   // submitted once every selected card has been read confidently at least once (CardMemory.unanchoredSlots()).
   requireConfidentAnchors: true,
+  // Phase 28C: a hand is only submitted on a frame that shows exactly the cards memory holds (no slot where the votes of a
+  // replaced hand still outweigh what the table now shows), so an in-place swap cannot be recorded as a mixture.
+  requireFrameAgreement: true,
 } as const;
 
 /**

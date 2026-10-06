@@ -229,9 +229,9 @@ describe("DOM sessions are unchanged", () => {
   }
 
   it("only the visual session's config enables the gate (and the Phase 28A rule): no other production file, and not the service worker", () => {
-    const setters = sources(SRC).filter((f) => /requireConfidentAnchors\s*[:=]\s*true|handBoundary\s*:\s*\{/.test(readFileSync(f, "utf8")));
+    const setters = sources(SRC).filter((f) => /requireConfidentAnchors\s*[:=]\s*true|requireFrameAgreement\s*[:=]\s*true|handBoundary\s*:\s*\{/.test(readFileSync(f, "utf8")));
     expect(setters.map((f) => f.replace(SRC, "").replace(/\\/g, "/"))).toEqual(["/background/visualCaptureSession.ts"]);
     const worker = readFileSync(join(SRC, "background", "serviceWorker.ts"), "utf8");
-    expect(worker).not.toMatch(/requireConfidentAnchors|handBoundary/);
+    expect(worker).not.toMatch(/requireConfidentAnchors|requireFrameAgreement|handBoundary/);
   });
 });

@@ -74,15 +74,20 @@ export function reading(cards: Partial<Record<CardSlot, string>> | null, opts: R
   return { seen, reads };
 }
 
-/** A session configured exactly like the visual one; either Phase 28 rule can be switched off to show what it prevents. */
-export function newSession(boundary = true, anchors = true) {
+/**
+ * A session configured exactly like the visual one; any Phase 28 rule can be switched off to show what it prevents.
+ * `agreement` (Phase 28C) defaults to the boundary flag: newSession(false) is the PRE-28A session, which does not have the
+ * Phase 28C guard either, so the old "before" baselines stay exactly what they were.
+ */
+export function newSession(boundary = true, anchors = true, agreement = boundary) {
   const api = new RecordingApi();
-  const { handBoundary, requireConfidentAnchors, ...rest } = VISUAL_SESSION_TRACKER_CONFIG;
+  const { handBoundary, requireConfidentAnchors, requireFrameAgreement, ...rest } = VISUAL_SESSION_TRACKER_CONFIG;
   const t = new TrackerOrchestrator({
     apiClient: api,
     ...rest,
     ...(boundary ? { handBoundary } : {}),
     ...(anchors ? { requireConfidentAnchors } : {}),
+    ...(agreement ? { requireFrameAgreement } : {}),
   });
   return { api, t };
 }
@@ -93,7 +98,7 @@ export function newSession(boundary = true, anchors = true) {
  */
 export function lockstep(frames: readonly AdapterReading[]) {
   const on = newSession(true);
-  const off = newSession(false);
+  const off = newSession(false, true, true); // differs in the Phase 28A rule ONLY (the Phase 28C guard is on in both)
   const differing: number[] = [];
   frames.forEach((f, i) => {
     on.t.ingest(f);
