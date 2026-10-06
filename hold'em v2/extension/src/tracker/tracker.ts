@@ -18,7 +18,7 @@
  * human watching that page and is never read by this orchestrator.
  */
 
-import { CardMemory } from "../core/memory";
+import { CardMemory, type HandBoundaryConfig } from "../core/memory";
 import { RoundTimer, stableCompletion, type StableState } from "../core/rounds";
 import { derivePhase } from "../core/state";
 import { repeatedCards } from "../core/cards";
@@ -141,6 +141,12 @@ export interface TrackerOrchestratorConfig {
   confirmFrames?: number;
   stableFramesRequired?: number;
   /**
+   * Opt-in hand-boundary detection by confident contradiction (see core/memory.ts's HandBoundaryConfig).
+   * Absent = CardMemory behaves exactly as before. The visual-capture session sets it; the ground-truth
+   * DOM sessions do not.
+   */
+  handBoundary?: HandBoundaryConfig;
+  /**
    * Pre-round history persistence (Phase 15). Defaults to an in-memory-only
    * no-op store, matching Phase 14's exact original behavior - inject
    * background/chromeHistoryStore.ts's createChromeHistoryStore() (done
@@ -182,7 +188,7 @@ export class TrackerOrchestrator {
 
   constructor(config: TrackerOrchestratorConfig) {
     this.api = config.apiClient;
-    this.memory = new CardMemory(config.clearFrames ?? 1, config.confirmFrames ?? 1);
+    this.memory = new CardMemory(config.clearFrames ?? 1, config.confirmFrames ?? 1, config.handBoundary);
     this.stableFramesRequired = config.stableFramesRequired ?? 1;
     this.historyStore = config.historyStore ?? createInMemoryOnlyHistoryStore();
     void this.hydrate();
@@ -280,6 +286,11 @@ export class TrackerOrchestrator {
     return () => {
       this.listeners = this.listeners.filter((entry) => entry !== listener);
     };
+  }
+
+  /** Diagnostics: how many hand boundaries CardMemory has declared by confident contradiction (Phase 28A). */
+  memoryBoundaryClears(): number {
+    return this.memory.boundaryClears;
   }
 
   getState(): TrackerViewState {

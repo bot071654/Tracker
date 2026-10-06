@@ -10,9 +10,43 @@ import { voteScore } from "./cards";
 
 type Tally = Map<string, [total: number, readings: number, best: number]>;
 
+/**
+ * Opt-in hand-boundary detection by CONFIDENT CONTRADICTION (Phase 28A). Off unless supplied, in which
+ * case CardMemory behaves exactly as ported from core/memory.py.
+ *
+ * The problem it closes: votes are per slot, and slots have unequal histories (a dealer card is only
+ * ever seen at COMPLETE, the river only from RIVER), so when a new hand replaces a finished one with no
+ * empty frames in between and the player's hole cards overlap (isNewDeal needs NO overlap), the slots
+ * flip at different frames and the table holds - and stableCompletion then accepts - a composite of
+ * both hands. Stability was being treated as coherence.
+ *
+ * A boundary is declared only on evidence that cannot arise inside one hand:
+ *   - a slot is CONTRADICTED in a frame when memory holds card h for it, h was itself read CONFIDENTLY at
+ *     least once since the last clear (it is anchored), and this frame reads the slot present, CONFIDENT,
+ *     and as a different card;
+ *   - `minSlots` slots must be contradicted, by the SAME fresh card each, in `frames` consecutive
+ *     frames, measured against what was held when the run began (so votes flipping meanwhile cannot hide it).
+ * One misread, two misreads, a refused (unconfident) read of any number of slots, a held card that was
+ * only ever guessed, or a one-frame glitch therefore never reset a hand. Cards appearing late in a hand
+ * (a slot that was empty) are not contradictions: only a held card being contradicted is.
+ */
+export interface HandBoundaryConfig {
+  /** Distinct slots that must be confidently contradicted (>= 2; the visual session uses 3). */
+  readonly minSlots: number;
+  /** Consecutive frames the same contradiction must hold (>= 1; the visual session uses 2). */
+  readonly frames: number;
+}
+
 export class CardMemory {
   readonly clearFrames: number;
   readonly confirmFrames: number;
+  /** Null (the default) = no confident-contradiction boundary detection. */
+  readonly boundary: HandBoundaryConfig | null;
+  private boundaryCount = 0;
+  /** How many times a hand boundary was declared by confident contradiction (read-only; diagnostics and tests). */
+  get boundaryClears(): number {
+    return this.boundaryCount;
+  }
 
   private votes: Map<CardSlot, Tally> = new Map();
   /** slot -> best-supported card. Partial: only slots ever confirmed since the last clear. */
@@ -24,10 +58,17 @@ export class CardMemory {
   private emptyStreak = 0;
   private seatEmptyStreak = 0;
   private newDealStreak = 0;
+  /** slot -> card -> number of CONFIDENT reads of it voted since the last clear (what makes a held card "anchored"). */
+  private confidentVotes: Map<CardSlot, Map<string, number>> = new Map();
+  /** An unconfirmed run of confident contradictions: what was held when it began, and what contradicted it. */
+  private boundaryRun: { streak: number; slots: Map<CardSlot, { held: string; fresh: string }> } | null = null;
 
-  constructor(clearFrames = 10, confirmFrames = 2) {
+  constructor(clearFrames = 10, confirmFrames = 2, boundary?: HandBoundaryConfig) {
     this.clearFrames = Math.max(1, Math.trunc(clearFrames));
     this.confirmFrames = Math.max(1, Math.trunc(confirmFrames));
+    this.boundary = boundary
+      ? { minSlots: Math.max(2, Math.trunc(boundary.minSlots)), frames: Math.max(1, Math.trunc(boundary.frames)) }
+      : null;
   }
 
   /** (total confidence, readings, best single reading) behind `slot`. */
@@ -54,6 +95,7 @@ export class CardMemory {
     for (const slot of dropped) {
       delete this.cards[slot];
       this.votes.delete(slot);
+      this.confidentVotes.delete(slot);
       this.held.delete(slot);
     }
   }
@@ -75,6 +117,8 @@ export class CardMemory {
   clear(_reason?: string): void {
     const hadHand = Object.keys(this.cards).length > 0 || this.votes.size > 0;
     this.votes = new Map();
+    this.confidentVotes = new Map();
+    this.boundaryRun = null;
     this.cards = {};
     this.held = new Set();
     this.emptyStreak = 0;
@@ -104,6 +148,40 @@ export class CardMemory {
     }
     this.newDealStreak += 1;
     return this.newDealStreak >= this.confirmFrames;
+  }
+
+  /**
+   * True when `boundary.frames` consecutive frames each confidently contradict at least `boundary.minSlots`
+   * held, anchored cards with the same fresh cards. Evaluated BEFORE this frame's votes are folded in, so
+   * "held" is what the table held when the frame arrived. See HandBoundaryConfig.
+   */
+  private isHandBoundary(cards: Record<CardSlot, string | null>, reads: Record<CardSlot, CardRead>): boolean {
+    const config = this.boundary;
+    if (!config) return false;
+
+    if (this.boundaryRun) {
+      // The run continues only while enough of the SAME contradictions are confidently repeated.
+      const kept = new Map([...this.boundaryRun.slots].filter(([slot, c]) => reads[slot]?.present && reads[slot].confident && cards[slot] === c.fresh));
+      if (kept.size >= config.minSlots) {
+        this.boundaryRun = { streak: this.boundaryRun.streak + 1, slots: kept };
+        return this.boundaryRun.streak >= config.frames;
+      }
+      this.boundaryRun = null; // broken: fall through and see whether THIS frame starts a new run
+    }
+
+    const contradictions = new Map<CardSlot, { held: string; fresh: string }>();
+    for (const slot of CARD_SLOTS) {
+      const held = this.cards[slot];
+      const fresh = cards[slot];
+      const read = reads[slot];
+      if (!held || !fresh || fresh === held) continue;
+      if (!read?.present || !read.confident) continue; // a refused read never contradicts anything
+      if ((this.confidentVotes.get(slot)?.get(held) ?? 0) < 1) continue; // the held card was only ever a guess
+      contradictions.set(slot, { held, fresh });
+    }
+    if (contradictions.size < config.minSlots) return false;
+    this.boundaryRun = { streak: 1, slots: contradictions };
+    return config.frames <= 1;
   }
 
   /**
@@ -137,6 +215,11 @@ export class CardMemory {
 
     if (this.isNewDeal(cards)) {
       this.clear("new player cards");
+    } else if (this.isHandBoundary(cards, reads)) {
+      // A new hand replaced the old one in place. Same effect as the clears above: the round id advances
+      // and this frame's reads become the first votes of the new hand - nothing of the old one survives.
+      this.boundaryCount += 1;
+      this.clear("hand boundary");
     }
 
     for (const slot of CARD_SLOTS) {
@@ -147,6 +230,14 @@ export class CardMemory {
       if (!tally) {
         tally = new Map();
         this.votes.set(slot, tally);
+      }
+      if (reads[slot].confident) {
+        let anchors = this.confidentVotes.get(slot);
+        if (!anchors) {
+          anchors = new Map();
+          this.confidentVotes.set(slot, anchors);
+        }
+        anchors.set(card, (anchors.get(card) ?? 0) + 1);
       }
       const entry = tally.get(card) ?? [0.0, 0, 0.0];
       entry[0] += confidence;

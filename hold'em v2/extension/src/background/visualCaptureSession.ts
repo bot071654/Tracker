@@ -35,6 +35,11 @@ export const VISUAL_SESSION_TRACKER_CONFIG = {
   clearFrames: 10,
   confirmFrames: 2,
   stableFramesRequired: 2,
+  // Phase 28A: a new hand that replaces a finished one in place - no empty frames, even with shared hole
+  // cards - is recognised by 3+ slots CONFIDENTLY contradicting the held hand, with the same fresh cards,
+  // in 2 consecutive frames (core/memory.ts's HandBoundaryConfig). Without it the per-slot votes flip at
+  // different frames and a composite of both hands is held and submitted.
+  handBoundary: { minSlots: 3, frames: 2 },
 } as const;
 
 /**
