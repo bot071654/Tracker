@@ -161,17 +161,24 @@ describe("the rule must NOT fire inside one hand (false-positive guards)", () =>
     expect(s.api.submitted()).toEqual([handRow(DEALER_WINS)]);
   });
 
-  it("gated cards are preserved: a hand whose spades are REFUSED (confident=false) is held, submitted, and never mistaken for a boundary", () => {
+  it("gated cards are preserved for tracking: a hand whose spades are REFUSED (confident=false) is held, shown, drives the phase and is never a boundary - and is submitted the moment each has been read confidently once (Phase 28B)", () => {
     const { api, t } = newSession();
     const cards = cardsOf(DEALER_WINS); // 8S, 6S and 9C-hand spades/clubs
     for (let i = 0; i < 30; i++) t.ingest(reading(cards, { refused: ["player_1", "river", "player_2"] }));
     expect(t.memoryBoundaryClears()).toBe(0);
     expect(t.getState().roundId).toBe(0);
-    expect(asRow(t.getState().cards)).toBe(handRow(DEALER_WINS));
-    expect(api.submitted()).toEqual([handRow(DEALER_WINS)]); // refused-but-correct cards still complete the hand
+    expect(t.getState().phase).toBe("COMPLETE");
+    expect(asRow(t.getState().cards)).toBe(handRow(DEALER_WINS)); // refused-but-correct cards still vote, are selected and displayed
+    // ...but a card that was NEVER read confidently cannot be the only evidence for a recorded hand (changed by 28B):
+    expect(api.submitted()).toEqual([]);
+    expect(t.unanchoredSlots()).toEqual(["river", "player_1", "player_2"]);
+    // One confident read of each is enough; the hand is recorded on that very frame.
+    t.ingest(reading(cards));
+    expect(t.unanchoredSlots()).toEqual([]);
+    expect(api.submitted()).toEqual([handRow(DEALER_WINS)]);
   });
 
-  it("a hand swap is still detected when some of B's cards are gated: the confident ones carry the boundary and the gated ones are still recorded", () => {
+  it("a hand swap is still detected when some of B's cards are gated: the confident ones carry the boundary, the gated ones are still held and shown (and, since 28B, recorded once each is read confidently)", () => {
     const { api, t } = newSession();
     const a = cardsOf(TIE);
     for (let i = 0; i < 2; i++) t.ingest(reading(pick(a, STAGE_SLOTS.flop)));
@@ -182,6 +189,12 @@ describe("the rule must NOT fire inside one hand (false-positive guards)", () =>
     expect(asRow(t.getState().cards)).toBe(handRow(PLAYER_WINS)); // including the gated AS and 3S
     expect(api.submitted().every((row) => row === handRow(TIE) || row === handRow(PLAYER_WINS))).toBe(true);
     expect(t.memoryBoundaryClears()).toBe(1);
+    // 28B: B is not recorded while AS and 3S are unanchored ...
+    expect(api.submitted()).not.toContain(handRow(PLAYER_WINS));
+    expect(t.unanchoredSlots()).toEqual(["river", "player_1"]);
+    // ... and is recorded as soon as they have each been read confidently once.
+    t.ingest(reading(b));
+    expect(api.submitted()).toContain(handRow(PLAYER_WINS));
   });
 
   it("SINGLE conflicting slot: one slot confidently misread for 20 frames - the rule is silent and changes nothing (ordinary vote overtaking is unchanged)", () => {
@@ -324,12 +337,13 @@ describe("unchanged and out of scope (documented so a later change to them is de
     expect(api.submitted()).toHaveLength(1);
   });
 
-  it("the recogniser's `confident` flag still does not stop a refused read from voting: on a cold start a refused wrong read is recorded (NOT changed by 28A)", () => {
+  it("a refused read still votes and is still SELECTED on a cold start (unchanged) - but, since Phase 28B, a card never read confidently is not recorded", () => {
     const { api, t } = newSession();
     const noisy = { ...cardsOf(DEALER_WINS), river: "6D" }; // truth is 6S
     for (let i = 0; i < 3; i++) t.ingest(reading(noisy, { conf: { river: 0.3 } }));
-    expect(t.getState().cards.river).toBe("6D");
-    expect(api.submitted()[0].split(" ")[6]).toBe("6D");
+    expect(t.getState().cards.river).toBe("6D"); // voting and selection: unchanged
+    expect(api.submitted()).toEqual([]); //          recording: changed by 28B (was a hand with 6D)
+    expect(t.unanchoredSlots()).toEqual(["river"]);
   });
 
   it("...but once a card has solid support a refused read cannot displace it", () => {

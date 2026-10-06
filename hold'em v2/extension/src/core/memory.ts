@@ -78,6 +78,20 @@ export class CardMemory {
     return tally ? [tally[0], tally[1], tally[2]] : [0.0, 0, 0.0];
   }
 
+  /**
+   * The slots whose SELECTED card has never been read confidently, in that slot, since the last clear (Phase 28B).
+   * Such a card is only a candidate: refused reads vote, so a refused guess can be selected - and, on a cold slot,
+   * be the only option - without the recogniser ever having accepted it. This is the "anchor" Phase 28A already
+   * tracks for the hand-boundary rule. It changes nothing in memory: voting, selection and the returned cards are
+   * exactly as before; it only reports.
+   */
+  unanchoredSlots(): CardSlot[] {
+    return CARD_SLOTS.filter((slot) => {
+      const card = this.cards[slot];
+      return Boolean(card) && (this.confidentVotes.get(slot)?.get(card as string) ?? 0) < 1;
+    });
+  }
+
   /** Short description of why a slot reads the way it does, for the log. */
   evidence(slot: CardSlot): string {
     const [, readings, best] = this.support(slot);

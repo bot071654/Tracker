@@ -74,10 +74,16 @@ export function reading(cards: Partial<Record<CardSlot, string>> | null, opts: R
   return { seen, reads };
 }
 
-export function newSession(boundary = true) {
+/** A session configured exactly like the visual one; either Phase 28 rule can be switched off to show what it prevents. */
+export function newSession(boundary = true, anchors = true) {
   const api = new RecordingApi();
-  const { handBoundary, ...rest } = VISUAL_SESSION_TRACKER_CONFIG;
-  const t = new TrackerOrchestrator({ apiClient: api, ...rest, ...(boundary ? { handBoundary } : {}) });
+  const { handBoundary, requireConfidentAnchors, ...rest } = VISUAL_SESSION_TRACKER_CONFIG;
+  const t = new TrackerOrchestrator({
+    apiClient: api,
+    ...rest,
+    ...(boundary ? { handBoundary } : {}),
+    ...(anchors ? { requireConfidentAnchors } : {}),
+  });
   return { api, t };
 }
 /**

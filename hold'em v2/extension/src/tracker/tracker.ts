@@ -147,6 +147,13 @@ export interface TrackerOrchestratorConfig {
    */
   handBoundary?: HandBoundaryConfig;
   /**
+   * Submission integrity (Phase 28B). When true, a hand is not submitted while any of its selected cards has never
+   * been read CONFIDENTLY in its slot since the last clear (CardMemory.unanchoredSlots()). Refused reads still vote,
+   * drive the phase and show in the view; they just cannot be the only evidence for a recorded card. Absent/false =
+   * exactly the previous behaviour. The visual-capture session sets it; the ground-truth DOM sessions do not.
+   */
+  requireConfidentAnchors?: boolean;
+  /**
    * Pre-round history persistence (Phase 15). Defaults to an in-memory-only
    * no-op store, matching Phase 14's exact original behavior - inject
    * background/chromeHistoryStore.ts's createChromeHistoryStore() (done
@@ -163,6 +170,7 @@ export class TrackerOrchestrator {
   private readonly dedupe = new FingerprintDedupe();
   private readonly api: ApiClient;
   private readonly stableFramesRequired: number;
+  private readonly requireConfidentAnchors: boolean;
 
   private stable: StableState = { cards: null, count: 0 };
   // Which hand ingest() last acted on, and in which round (memory
@@ -190,6 +198,7 @@ export class TrackerOrchestrator {
     this.api = config.apiClient;
     this.memory = new CardMemory(config.clearFrames ?? 1, config.confirmFrames ?? 1, config.handBoundary);
     this.stableFramesRequired = config.stableFramesRequired ?? 1;
+    this.requireConfidentAnchors = config.requireConfidentAnchors ?? false;
     this.historyStore = config.historyStore ?? createInMemoryOnlyHistoryStore();
     void this.hydrate();
   }
@@ -288,6 +297,11 @@ export class TrackerOrchestrator {
     };
   }
 
+  /** Diagnostics: the slots whose selected card has never been read confidently since the last clear (Phase 28B). */
+  unanchoredSlots(): CardSlot[] {
+    return this.memory.unanchoredSlots();
+  }
+
   /** Diagnostics: how many hand boundaries CardMemory has declared by confident contradiction (Phase 28A). */
   memoryBoundaryClears(): number {
     return this.memory.boundaryClears;
@@ -337,6 +351,11 @@ export class TrackerOrchestrator {
     // two slots means the hand cannot be right, so it is not submitted.
     const conflicts = repeatedCards(cards);
     if (Object.keys(conflicts).length > 0) return;
+
+    // Phase 28B: every card in a recorded hand must have been read confidently at least once. Until the last
+    // unanchored card gets such a read this returns here each frame - the stability count above keeps running, so
+    // the hand is submitted on the very frame its last card is anchored.
+    if (this.requireConfidentAnchors && this.memory.unanchoredSlots().length > 0) return;
 
     let record: HandRecord;
     try {

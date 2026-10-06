@@ -40,6 +40,9 @@ export const VISUAL_SESSION_TRACKER_CONFIG = {
   // in 2 consecutive frames (core/memory.ts's HandBoundaryConfig). Without it the per-slot votes flip at
   // different frames and a composite of both hands is held and submitted.
   handBoundary: { minSlots: 3, frames: 2 },
+  // Phase 28B: a refused read (confident: false) still votes and can be the selected card, but a hand is only
+  // submitted once every selected card has been read confidently at least once (CardMemory.unanchoredSlots()).
+  requireConfidentAnchors: true,
 } as const;
 
 /**
