@@ -76,18 +76,19 @@ export function reading(cards: Partial<Record<CardSlot, string>> | null, opts: R
 
 /**
  * A session configured exactly like the visual one; any Phase 28 rule can be switched off to show what it prevents.
- * `agreement` (Phase 28C) defaults to the boundary flag: newSession(false) is the PRE-28A session, which does not have the
- * Phase 28C guard either, so the old "before" baselines stay exactly what they were.
+ * `agreement` (Phase 28C) and `maskTimings` (Phase 28E) default to the boundary flag: newSession(false) is the PRE-28A session,
+ * which has neither later guard, so the old "before" baselines stay exactly what they were.
  */
-export function newSession(boundary = true, anchors = true, agreement = boundary) {
+export function newSession(boundary = true, anchors = true, agreement = boundary, maskTimings = boundary) {
   const api = new RecordingApi();
-  const { handBoundary, requireConfidentAnchors, requireFrameAgreement, ...rest } = VISUAL_SESSION_TRACKER_CONFIG;
+  const { handBoundary, requireConfidentAnchors, requireFrameAgreement, maskUnobservedTimings, ...rest } = VISUAL_SESSION_TRACKER_CONFIG;
   const t = new TrackerOrchestrator({
     apiClient: api,
     ...rest,
     ...(boundary ? { handBoundary } : {}),
     ...(anchors ? { requireConfidentAnchors } : {}),
     ...(agreement ? { requireFrameAgreement } : {}),
+    ...(maskTimings ? { maskUnobservedTimings } : {}),
   });
   return { api, t };
 }

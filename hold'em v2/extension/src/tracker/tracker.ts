@@ -29,6 +29,7 @@ import { decidePreround, standardRules } from "../core/scenarios";
 import type { AdapterReading } from "../adapters/types";
 import type { CardSlot } from "../core/types";
 import { FingerprintDedupe } from "./dedupe";
+import { TimingObservation } from "./timingObservation";
 import { toApiPayload, initialViewState, type TrackerViewState } from "./types";
 import type { ApiClient, SubmitHandResult } from "./apiClient";
 import { HISTORY_ROUNDS, type HistoryStore, type PreroundHistoryEntry } from "./historyStore";
@@ -163,6 +164,15 @@ export interface TrackerOrchestratorConfig {
    */
   requireFrameAgreement?: boolean;
   /**
+   * Truthful timings (Phase 28E). When true, a timing value is only submitted if the tracker actually observed the moments
+   * it is measured between (see timingObservation.ts); anything else - a hand already under way when the tracker started
+   * (e.g. after a service-worker restart), or a deal that can never be seen (the visual session cannot see the 2-card
+   * PLAYER stage) - is sent as null, the timer's own "not seen". The hand itself is submitted exactly as before.
+   * RoundTimer is untouched. Absent/false = exactly the previous behaviour. The visual-capture session sets it; the
+   * ground-truth DOM sessions do not.
+   */
+  maskUnobservedTimings?: boolean;
+  /**
    * Pre-round history persistence (Phase 15). Defaults to an in-memory-only
    * no-op store, matching Phase 14's exact original behavior - inject
    * background/chromeHistoryStore.ts's createChromeHistoryStore() (done
@@ -181,6 +191,8 @@ export class TrackerOrchestrator {
   private readonly stableFramesRequired: number;
   private readonly requireConfidentAnchors: boolean;
   private readonly requireFrameAgreement: boolean;
+  private readonly maskUnobservedTimings: boolean;
+  private readonly observation = new TimingObservation();
 
   private stable: StableState = { cards: null, count: 0 };
   // Which hand ingest() last acted on, and in which round (memory
@@ -210,6 +222,7 @@ export class TrackerOrchestrator {
     this.stableFramesRequired = config.stableFramesRequired ?? 1;
     this.requireConfidentAnchors = config.requireConfidentAnchors ?? false;
     this.requireFrameAgreement = config.requireFrameAgreement ?? false;
+    this.maskUnobservedTimings = config.maskUnobservedTimings ?? false;
     this.historyStore = config.historyStore ?? createInMemoryOnlyHistoryStore();
     void this.hydrate();
   }
@@ -348,6 +361,7 @@ export class TrackerOrchestrator {
     const cards = this.memory.update(reading.seen, reading.reads);
     const phase = derivePhase(cards);
     this.timer.observe(phase, this.memory.generation);
+    if (this.maskUnobservedTimings) this.observation.observe(phase, this.memory.generation);
 
     const [stable, ready] = stableCompletion(phase, cards, CARD_SLOTS, this.stable, this.stableFramesRequired);
     this.stable = stable;
@@ -427,7 +441,8 @@ export class TrackerOrchestrator {
     // recorded in Railway.
     let result: SubmitHandResult;
     try {
-      result = await this.api.submitHand(toApiPayload(record, this.timer.timings()));
+      const timings = this.maskUnobservedTimings ? this.observation.mask(this.timer.timings()) : this.timer.timings();
+      result = await this.api.submitHand(toApiPayload(record, timings));
     } catch (error) {
       // Un-mark so a manual retry can re-attempt without needing a fresh
       // hand (section 13: allow a later retry, never a duplicate POST for

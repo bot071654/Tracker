@@ -86,7 +86,7 @@ function stable(snapshot: VisualSessionSnapshot): string {
 }
 
 describe("the real visual-session wiring", () => {
-  it("is configured with clear 10 / confirm 2 / stable 2 - the setting behind everything below - plus the Phase 28A hand-boundary rule, the Phase 28B confident-anchor submission gate and the Phase 28C frame-agreement gate", () => {
+  it("is configured with clear 10 / confirm 2 / stable 2 - the setting behind everything below - plus the Phase 28A hand-boundary rule, the Phase 28B confident-anchor submission gate the Phase 28C frame-agreement gate and the Phase 28E observed-timing mask", () => {
     expect(VISUAL_SESSION_TRACKER_CONFIG).toEqual({
       clearFrames: 10,
       confirmFrames: 2,
@@ -94,6 +94,7 @@ describe("the real visual-session wiring", () => {
       handBoundary: { minSlots: 3, frames: 2 },
       requireConfidentAnchors: true, // Phase 28B
       requireFrameAgreement: true, // Phase 28C
+      maskUnobservedTimings: true, // Phase 28E
     });
   });
 });
