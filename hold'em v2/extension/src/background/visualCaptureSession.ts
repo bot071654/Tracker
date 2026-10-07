@@ -43,8 +43,9 @@ export const VISUAL_SESSION_TRACKER_CONFIG = {
   // Phase 28B: a refused read (confident: false) still votes and can be the selected card, but a hand is only
   // submitted once every selected card has been read confidently at least once (CardMemory.unanchoredSlots()).
   requireConfidentAnchors: true,
-  // Phase 28C: a hand is only submitted on a frame that shows exactly the cards memory holds (no slot where the votes of a
-  // replaced hand still outweigh what the table now shows), so an in-place swap cannot be recorded as a mixture.
+  // Phases 28C + 29: a hand is only submitted on a frame that shows all nine cards, each exactly the card memory holds (no slot
+  // where a replaced hand's votes still outweigh the table, and none that the frame does not show), so an in-place swap
+  // cannot be recorded as a mixture.
   requireFrameAgreement: true,
   // Phase 28E: the 2-card PLAYER stage yields no layout, so a visual session never sees a deal, and a worker restart
   // mid-hand starts it on a hand already under way. A timing is only sent when the moments it spans were observed;

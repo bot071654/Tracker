@@ -155,12 +155,13 @@ export interface TrackerOrchestratorConfig {
    */
   requireConfidentAnchors?: boolean;
   /**
-   * Submission integrity (Phase 28C). When true, a hand is not submitted while the frame being ingested shows, in any slot,
-   * a card other than the one CardMemory currently holds for that slot. This is a pure deferral: memory, phase and
-   * the stability count carry on, so the hand is submitted once the votes have converged on what the table shows.
-   * It stops a hand that was replaced in place from being recorded as a mixture of the old and the new cards while the
-   * old hand's votes still outweigh the new ones. Absent/false = exactly the previous behaviour. The visual-capture
-   * session sets it; the ground-truth DOM sessions do not.
+   * Submission integrity (Phases 28C + 29). When true, a hand is submitted only on a frame that shows ALL nine cards,
+   * each equal to the card CardMemory holds for that slot: a slot the frame does not show, or shows differently, defers the
+   * submission. This is a pure deferral: memory, votes, phase and the stability count carry on, so the hand goes out on the
+   * first frame that shows everything and agrees. It stops a hand that was replaced in place from being recorded as a
+   * mixture of the old and the new cards - both while the old hand's votes still outweigh the new ones (28C) and while the
+   * new hand's frames do not yet show the slots where the old hand's stale cards are still held (29). Absent/false = exactly
+   * the previous behaviour. The visual-capture session sets it; the ground-truth DOM sessions do not.
    */
   requireFrameAgreement?: boolean;
   /**
@@ -382,9 +383,12 @@ export class TrackerOrchestrator {
     // the hand is submitted on the very frame its last card is anchored.
     if (this.requireConfidentAnchors && this.memory.unanchoredSlots().length > 0) return;
 
-    // Phase 28C: what this frame shows must be what memory holds, slot for slot. A slot the frame does not show
-    // (null: occluded or not detected) says nothing and is skipped; a held card of null cannot match a shown one.
-    if (this.requireFrameAgreement && CARD_SLOTS.some((slot) => reading.seen[slot] !== null && reading.seen[slot] !== cards[slot])) return;
+    // Phases 28C + 29: a hand is one coherent observation of the table. The frame being ingested must show ALL nine cards
+    // and every one must be the card memory holds for that slot. A slot the frame does not show cannot vouch for what memory
+    // holds there (it may be a stale card of a previous hand that a partial frame - a flop-stage frame, a missed region - never
+    // contradicts), so it defers the submission exactly like a disagreeing card; memory, votes and the stability count carry
+    // on and the hand goes out on the first frame that shows everything and agrees.
+    if (this.requireFrameAgreement && CARD_SLOTS.some((slot) => reading.seen[slot] === null || reading.seen[slot] !== cards[slot])) return;
 
     let record: HandRecord;
     try {

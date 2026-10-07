@@ -7,9 +7,10 @@
  * second frame - so a mixture of A and B was submitted, with every card confidently read (Phase 28B passes).
  * Observed (also in real Chrome, with no worker restart): AS AH 2D 3D 4D KD 3S 7C 8C.
  *
- * The invariant: a hand is submitted only on a frame whose shown cards (every slot the frame shows) equal the cards CardMemory
- * holds for those slots. Anything else is a pure deferral - memory, phase and stability keep running and the hand goes out once
- * the votes have converged.
+ * The invariant: a hand is submitted only on a frame whose shown cards equal the cards CardMemory holds for those slots.
+ * Anything else is a pure deferral - memory, phase and stability keep running and the hand goes out once the votes have
+ * converged. (Phase 29 tightened "every slot the frame shows" to "all nine slots, each shown and agreeing": a slot the frame
+ * does not show cannot vouch for what memory holds there; see phase29ThinA.repro.test.ts.)
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { TrackerOrchestrator } from "../tracker";
@@ -112,11 +113,16 @@ describe("Phase 28C: the invariant slot by slot", () => {
     expect(s.api.submitted()).toEqual([handRow(DEALER_WINS)]);
   });
 
-  it("a slot the frame does not show says nothing: occluded cards neither block a hand memory already holds nor are invented", () => {
+  it("a slot the frame does not show defers the submission (Phase 29), and the next frame that shows all nine submits the hand once", () => {
     const s = armed();
-    s.t.ingest(withShown(DEALER_WINS, { flop_2: null, dealer_2: null })); // two cards hidden in this frame
+    s.t.ingest(withShown(DEALER_WINS, { flop_2: null, dealer_2: null })); // two cards not shown in this frame (occluded / region missed)
+    expect(s.api.submitted()).toEqual([]);
+    expect(heldRow(s)).toBe(handRow(DEALER_WINS)); // memory is untouched by the deferral
+    s.t.ingest(frame(DEALER_WINS, "complete"));
     expect(s.api.submitted()).toEqual([handRow(DEALER_WINS)]);
-    // ...and a hand whose cards were never all shown is never submitted (the phase never reaches COMPLETE; the guard adds nothing to invent)
+    s.t.ingest(frame(DEALER_WINS, "complete"));
+    expect(s.api.submitted()).toHaveLength(1);
+    // a hand whose nine cards are never all shown in one frame is never submitted, and nothing is invented
     const never = newSession();
     for (let i = 0; i < 8; i++) never.t.ingest(withShown(DEALER_WINS, { dealer_2: null }));
     expect(never.api.submitted()).toEqual([]);
