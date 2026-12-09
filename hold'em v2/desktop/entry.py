@@ -4,6 +4,8 @@
     PokerHandTracker --version            write the version line to version.txt in the log folder (and stdout if there is one)
     PokerHandTracker --selftest FILE      run the headless self-test, write the JSON report to FILE, exit 0/1
     PokerHandTracker --diagnostics FILE   write the support text (version, folders, mode; no secrets) to FILE
+    PokerHandTracker --set-backend URL    save the HTTPS backend address for this user (what the installer's /ApiUrl= option calls);
+                                          exits 0 on success, 1 when the address is not acceptable. Writes nothing secret.
     PokerHandTracker --backend-check FILE [--submit-test-hand] [--sign-out]
                                           headless desktop -> HTTPS API -> database check (credentials from
                                           POKER_TRACKER_CHECK_EMAIL / _PASSWORD, never argv); read-only unless asked to submit
@@ -37,7 +39,7 @@ def _emit(text, path=None):
             pass
 
 
-SWITCHES = ("--version", "--selftest", "--backend-check", "--diagnostics")      # the order they are looked for in
+SWITCHES = ("--version", "--selftest", "--backend-check", "--set-backend", "--diagnostics")      # the order they are looked for in
 
 
 def _support_switch(argv, switch):
@@ -53,6 +55,18 @@ def _support_switch(argv, switch):
             _emit("%s  %s  %s" % ("PASS" if item["ok"] else "FAIL", item["check"], item["detail"]))
         _emit("SELFTEST %s" % ("PASSED" if report["ok"] else "FAILED"))
         return 0 if report["ok"] else 1
+    if switch == "--set-backend":
+        from desktop import appconfig
+        try:
+            saved = appconfig.save_user_api_url(_option(argv, "--set-backend") or "")
+        except appconfig.ConfigError as exc:
+            _emit("ERROR %s" % exc)
+            return 1
+        if not saved:
+            _emit("ERROR Give the backend address after --set-backend.")
+            return 1
+        _emit("Backend address saved: %s" % saved)
+        return 0
     if switch == "--backend-check":
         from desktop import selftest
         report = selftest.backend_check("--submit-test-hand" in argv, "--sign-out" in argv, _option(argv, "--backend-check") or None)

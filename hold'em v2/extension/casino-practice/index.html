@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hold'em Tracker - Casino Hold'em Practice Table</title>
+    <link rel="stylesheet" href="./casino-practice.css" />
+  </head>
+  <body>
+    <h1>Local Casino Hold'em Practice Table</h1>
+    <p class="notice">
+      This is a local, controlled practice page only - not a real casino, no real money, no
+      betting, no external connections. It exists purely to test the Chrome Extension's
+      Site Adapter Registry against a second synthetic page, styled to resemble a Casino
+      Hold'em table layout (dealer row, board, player row).
+    </p>
+
+    <div id="table-state" data-phase="WAITING" data-round-id="1">
+      <span id="status-label" class="status">NEXT GAME SOON</span>
+      <span>Round: <strong id="round-label">1</strong></span>
+      <span>Phase: <strong id="phase-label">WAITING</strong></span>
+    </div>
+
+    <div class="table">
+      <div class="row dealer-row">
+        <span class="row-label">Dealer</span>
+        <span class="card-slot" data-slot="dealer_1">--</span>
+        <span class="card-slot" data-slot="dealer_2">--</span>
+      </div>
+
+      <div class="row board-row">
+        <span class="row-label">Board</span>
+        <span class="card-slot" data-slot="flop_1">--</span>
+        <span class="card-slot" data-slot="flop_2">--</span>
+        <span class="card-slot" data-slot="flop_3">--</span>
+        <span class="card-slot" data-slot="turn">--</span>
+        <span class="card-slot" data-slot="river">--</span>
+      </div>
+
+      <div class="row player-row">
+        <span class="row-label">Player</span>
+        <span class="card-slot" data-slot="player_1">--</span>
+        <span class="card-slot" data-slot="player_2">--</span>
+      </div>
+    </div>
+
+    <section>
+      <h2>Example hands</h2>
+      <button data-hand="dealerWins">Dealer wins (Two Pair)</button>
+      <button data-hand="playerWins">Player wins (Pair vs High Card)</button>
+      <button data-hand="tie">Tie (board plays)</button>
+      <button data-hand="freshRelease">Player wins (Pair of Tens) - release validation</button>
+      <button data-hand="phase14History">Phase 14 History Test — Player Wins</button>
+      <button data-hand="phase15Persistence">Phase 15 Persistence Test — Player Wins</button>
+    </section>
+
+    <section>
+      <h2>Deal controls</h2>
+      <button data-action="empty">Empty / WAITING</button>
+      <button data-action="player">Deal Player Cards</button>
+      <button data-action="flop">Deal Flop</button>
+      <button data-action="turn">Deal Turn</button>
+      <button data-action="river">Deal River</button>
+      <button data-action="complete">Complete (reveal dealer)</button>
+      <button data-action="newRound">New Round</button>
+    </section>
+
+    <section id="result" hidden>
+      <h2>Result</h2>
+      <p id="result-text"></p>
+    </section>
+
+    <script type="module" src="./casino-practice.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Live-like rendering fixture (LOCAL TEST PAGE - not a real game)</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+      #wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+      #stage { position: relative; }
+      #stage > * { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+      #controls { position: fixed; left: 0; bottom: 0; right: 0; background: #111; color: #ddd; font: 12px system-ui, sans-serif; padding: 4px 8px; display: none; }
+      #controls.on { display: block; }
+      #controls button { margin: 0 4px 0 0; }
+    </style>
+  </head>
+  <body>
+    <div id="wrap"><div id="stage"></div></div>
+    <div id="controls"></div>
+    <script src="live-like.js"></script>
+  </body>
+</html>

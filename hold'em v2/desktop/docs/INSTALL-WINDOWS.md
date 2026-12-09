@@ -58,6 +58,18 @@ If it differs, the download is damaged or has been changed: do not run it, and a
 
 The card artwork that ships with the app was learned from an Ezugi Casino Hold'em table. For another provider use **Teach cards**.
 
+## 3a. If the first window asks for a "Backend address"
+
+This installer may have been built before the team's server address was known. Whoever runs the server gives you an address like
+`https://something.up.railway.app`; type it in the **Backend address** box once. Or install with it already set (the same
+installer, from PowerShell, in the folder that holds it):
+
+```powershell
+.\PokerHandTracker-Setup.exe /ApiUrl=https://something.up.railway.app
+```
+
+Only **https** addresses are accepted. Nothing secret is part of the address.
+
 ## What leaves your computer
 
 Only over HTTPS and only when you are signed in: your sign-in, each **completed hand** (the nine cards, the hand names, the

@@ -60,9 +60,18 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
+; Optional:  PokerHandTracker-Setup.exe /ApiUrl=https://your-service.up.railway.app
+; saves that backend address for the installing user (validated by the program itself: https only) so the first start needs no
+; manual setup. A build made with build_windows.ps1 -ApiUrl already has the address inside; this switch is for a build without one.
+Filename: "{app}\{#AppExe}"; Parameters: "--set-backend ""{param:ApiUrl}"""; Check: ApiUrlGiven; Flags: runhidden waituntilterminated
 Filename: "{app}\{#AppExe}"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+function ApiUrlGiven: Boolean;
+begin
+  Result := ExpandConstant('{param:ApiUrl|}') <> '';
+end;
+
 // Uninstall: the program files always go; the user's own data is deleted only if they say so.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var

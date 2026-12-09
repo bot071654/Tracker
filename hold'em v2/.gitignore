@@ -1,6 +1,11 @@
 .env
 .env.docker
 *.env.local
+# Backup copies of an env file (.env.local-backup, .env.docker-backup, ...) carry the same
+# credentials as the original and slip past the exact names above. The *.example
+# templates and extension/.env.production (a public API URL, committed on purpose)
+# do not end in "-backup", so they stay tracked.
+.env*-backup
 __pycache__/
 *.pyc
 
@@ -12,6 +17,12 @@ debug/
 
 data/*.xlsx
 
+# Generated live-like fixture frames (extension/test-fixtures/live-like/corpus/): ~73 MB of
+# full-frame PNGs plus their ground truth, exported on demand by that fixture's tools and
+# regenerable. Not source. The recognition tests do not read them - they use the small crops in
+# extension/src/adapters/visualPractice/__fixtures__/stackedIndex/, which ARE committed.
+extension/test-fixtures/live-like/corpus/
+
 # Database dumps. Real recorded hands, and a dump is as sensitive as the
 # database it came from.
 backups/
@@ -20,3 +31,6 @@ config/window_state.json
 dist/
 .venv/
 .venv-mac/
+
+# npm dependencies (restored by npm ci)
+node_modules/

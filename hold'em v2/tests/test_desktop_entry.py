@@ -144,3 +144,39 @@ def test_normal_start_up_is_not_wrapped(monkeypatch):
     fake_app.main = lambda: (_ for _ in ()).throw(RuntimeError("gui error"))
     with pytest.raises(RuntimeError):
         entry.main([])
+
+
+# --- --set-backend: what the installer's /ApiUrl= option runs, so a fresh machine needs no manual setup -------------------------
+
+def test_set_backend_saves_a_validated_https_address_for_this_user(capsys):
+    assert appconfig.api_url() == ""
+    assert entry.main(["--set-backend", "https://holdem.example.up.railway.app/"]) == 0
+    assert appconfig.api_url() == "https://holdem.example.up.railway.app"        # trailing slash tidied
+    assert "Backend address saved" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("argv", [["--set-backend", "http://holdem.example.com"],      # plain http to a remote host
+                                  ["--set-backend", "https://user:secret@holdem.example.com"],   # credentials in the address
+                                  ["--set-backend", "not a url"],
+                                  ["--set-backend", ""],
+                                  ["--set-backend"]])
+def test_set_backend_refuses_an_unacceptable_address_and_saves_nothing(argv, capsys):
+    assert entry.main(argv) == 1
+    assert appconfig.api_url() == ""
+    assert "ERROR" in capsys.readouterr().out
+
+
+def test_set_backend_makes_no_network_connection(isolated):
+    assert entry.main(["--set-backend", "https://holdem.example.up.railway.app"]) == 0
+    assert isolated == []
+
+
+def test_set_backend_keeps_other_per_user_settings(tmp_path):
+    path = appconfig.user_config_path()
+    import os
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump({"api_url": "https://old.example.com", "other_setting": 7}, handle)
+    assert entry.main(["--set-backend", "https://new.example.com"]) == 0
+    saved = json.load(open(path, encoding="utf-8"))
+    assert saved == {"api_url": "https://new.example.com", "other_setting": 7}
