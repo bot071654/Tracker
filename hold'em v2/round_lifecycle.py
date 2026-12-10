@@ -128,7 +128,11 @@ def _record_of(cards):
 class RoundLifecycle:
     """Follows the rounds one at a time, keyed on CardMemory's generation (a new generation is a new round id)."""
 
-    def __init__(self):
+    def __init__(self, table_result_counts=False):
+        # When True, a COMPLETE round's winner calculated from its nine confirmed cards counts as the round's result straight
+        # away (result_source "table"), without waiting for the casino's result panel - for tables whose panel is missing
+        # or not read. A panel that contradicts the table still makes the result a conflict (RESULT UNKNOWN).
+        self.table_result_counts = bool(table_result_counts)
         self._generation = None
         self._complete = False
         self._record = None
@@ -184,6 +188,8 @@ class RoundLifecycle:
                 status = RESULT_CONFLICT
             elif self._confirmed:
                 status, result, source = RESULT_CONFIRMED, table_result, SOURCE_PANEL
+            elif self.table_result_counts and table_result is not None:
+                status, result, source = RESULT_CONFIRMED, table_result, SOURCE_TABLE
             else:
                 status, source = RESULT_UNCONFIRMED, SOURCE_TABLE
         return {"state": round_state, "round_id": generation, "complete": bool(self._complete), "fingerprint": fingerprint,
@@ -207,7 +213,7 @@ def present(decision, lifecycle):
             return RESULT_UNKNOWN_KEY, "Unable to determine result: the table and the casino's result panel disagree", False
         if status != RESULT_CONFIRMED:
             return RESULT_PENDING_KEY, "Round complete - result not yet confirmed by the casino's result panel", False
-        return decision, "Final - round complete, %s (confirmed by the result panel)" % result_text(lifecycle.get("result")), True
+        return decision, "Final - round complete, %s (%s)" % (result_text(lifecycle.get("result")), confirmed_by(lifecycle)), True
     return (LEANING_PLAY if decision == _PLAY else LEANING_DONT_PLAY), "Provisional - the round is still in progress", False
 
 
@@ -222,10 +228,18 @@ def status_suffix(lifecycle):
         return ""
     status = lifecycle.get("result_status")
     if status == RESULT_CONFIRMED:
-        return " | ROUND COMPLETE - %s (PANEL CONFIRMED)" % result_text(lifecycle.get("result")).upper()
+        source = "PANEL CONFIRMED" if lifecycle.get("result_source") != SOURCE_TABLE else "FROM THE TABLE'S CARDS"
+        return " | ROUND COMPLETE - %s (%s)" % (result_text(lifecycle.get("result")).upper(), source)
     if status == RESULT_CONFLICT:
         return " | ROUND COMPLETE - UNABLE TO DETERMINE RESULT"
     return " | ROUND COMPLETE - RESULT PENDING"
+
+
+def confirmed_by(lifecycle):
+    """Where a confirmed result came from, in words: the casino's panel, or the table's own nine cards."""
+    if (lifecycle or {}).get("result_source") == SOURCE_TABLE:
+        return "from the table's cards"
+    return "confirmed by the result panel"
 
 
 def result_text(result):
@@ -381,7 +395,7 @@ def result_note(lifecycle):
         return "Unable to determine result: the table and the casino's result panel disagree"
     if status != RESULT_CONFIRMED:
         return "Round complete - result not yet confirmed by the casino's result panel"
-    return "Round complete, %s (confirmed by the result panel)" % result_text(life.get("result"))
+    return "Round complete, %s (%s)" % (result_text(life.get("result")), confirmed_by(life))
 
 
 def annotate(scenario, lifecycle):

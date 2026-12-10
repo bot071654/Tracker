@@ -428,6 +428,9 @@ def main(argv=None):
             cfg = json.load(handle)
         cfg.update({"monitor": 1, "game_window_title": "Casino - Google Chrome", "dealer_debug": False, "async_save": True})
     cfg["live_diagnostics"] = bool(args.save_frames)
+    # This tool measures whether the casino's result panel confirms each round, so the table's own nine-card result must not
+    # count on its own here (the app's default since 1.1.2 lets it; see round_lifecycle.RoundLifecycle).
+    cfg["result_from_table"] = False
 
     tracker = T.Tracker(cfg, queue.Queue())
     if replay is not None:

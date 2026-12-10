@@ -95,7 +95,10 @@ def panel_snapshot(mode, cards, generation):
 def run(monkeypatch):
     backend = Backend(monkeypatch)
     made = tracker_module.Tracker({"monitor": 1, "regions": {}, "game_window_title": "", "clear_frames": 3,
-                                   "change_confirm_frames": 2, "stable_frames": 2}, queue.Queue())
+                                   "change_confirm_frames": 2, "stable_frames": 2,
+                                   # These tests are about the casino's result panel confirming a round, so the table's own
+                                   # nine-card result must not count on its own (see test_result_from_table.py for that mode).
+                                   "result_from_table": False}, queue.Queue())
     made._record_tick = lambda *a, **k: None
     made._verify_against_panels = lambda record: ("unknown", "scripted")
     made.backend = backend

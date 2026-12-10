@@ -719,7 +719,10 @@ class Tracker:
         self._stop = threading.Event()
         self._last_saved_fingerprint = None
         # Round state / result for the update payload (round_lifecycle.py).
-        self._lifecycle = RoundLifecycle()
+        # config["result_from_table"] (default on): a complete round's winner from its nine confirmed cards counts at once,
+        # without waiting for the casino's result panel. Off: only a panel-confirmed result counts, as before 1.1.2.
+        self._table_result_counts = bool(config.get("result_from_table", True))
+        self._lifecycle = RoundLifecycle(self._table_result_counts)
         # SHADOW MODE (recognition/slot_reuse.py): measures whether a slot's read could have been reused. It observes only; every slot is
         # still read exactly as before. config["shadow_reuse"] = False turns it off.
         self._shadow = slot_reuse.ShadowReuse() if config.get("shadow_reuse", True) else None
@@ -811,7 +814,7 @@ class Tracker:
         if self.is_running():
             return
         self._stop.clear()
-        self._lifecycle = RoundLifecycle()      # a new session follows no earlier round
+        self._lifecycle = RoundLifecycle(self._table_result_counts)      # a new session follows no earlier round
         if self._shadow is not None:
             self._shadow = slot_reuse.ShadowReuse()
         self._thread = threading.Thread(target=self._run, name="tracker", daemon=True)
