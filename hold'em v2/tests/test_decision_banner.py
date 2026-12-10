@@ -464,3 +464,24 @@ def test_only_one_toplevel_exists_for_one_banner(root):
     root.update()
     final = [c for c in root.winfo_children() if isinstance(c, tk.Toplevel)]
     assert len(final) == len(before)           # destroy leaves nothing behind
+
+
+# --- a short banner: the decision word only, no reason line under it ------------------------------------------------
+
+def test_the_banner_shows_only_the_decision_word_not_the_reason(banner, root):
+    banner.start()
+    banner.show(se.WAIT, reason="Waiting for the flop", round_id=1)
+    root.update_idletasks()
+    assert banner.text == "WAIT"
+    assert not banner.reason_label.winfo_manager()                 # never packed, so never drawn
+    assert banner.reason_var.get().startswith("Waiting for the flop")   # still kept for the log and the tests
+
+
+def test_the_banner_is_a_short_strip_that_still_fits_the_word(banner, root):
+    banner.start()
+    banner.show(se.WAIT, reason="Waiting for the flop", round_id=1)
+    root.update_idletasks()
+    word = banner.title_font.metrics("linespace")
+    assert banner.height == word + db.BANNER_MARGIN                # the word and a small margin, nothing more
+    assert banner.height < 110                                    # shorter than the old banner with its reason line
+    assert banner.title_label.winfo_reqheight() <= banner.height   # the word, underline included, is not cut off

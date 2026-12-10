@@ -213,6 +213,11 @@ class CurrentDecision:
         return changed
 
 
+# There is no reason line under the decision word any more (it covered the table), so the banner is only as tall as
+# the word: the font's own line height plus this much margin. Measured, not fixed, so it fits at every Windows scaling.
+BANNER_MARGIN = 12
+
+
 class DecisionBanner:
     """The one banner. A borderless, always-on-top strip near the top of the screen.
 
@@ -222,7 +227,7 @@ class DecisionBanner:
     nothing.
     """
 
-    def __init__(self, root, width=520, height=110, top=70, sound=True,
+    def __init__(self, root, width=520, height=None, top=70, sound=True,
                  active=False):
         self.root = root
         self.sound = sound
@@ -238,8 +243,6 @@ class DecisionBanner:
             self.window.attributes("-alpha", 0.93)
         except tk.TclError:
             pass
-        left = max(0, (root.winfo_screenwidth() - width) // 2)
-        self.window.geometry("%dx%d+%d+%d" % (width, height, left, top))
 
         self.title_var = tk.StringVar()
         self.reason_var = tk.StringVar()
@@ -255,10 +258,16 @@ class DecisionBanner:
                                       weight="bold", underline=1)
         self.title_label = tk.Label(self.frame, textvariable=self.title_var,
                                     font=self.title_font)
-        self.title_label.pack(pady=(10, 0))
+        if height is None:
+            height = self.title_font.metrics("linespace") + BANNER_MARGIN
+        self.height = height
+        left = max(0, (root.winfo_screenwidth() - width) // 2)
+        self.window.geometry("%dx%d+%d+%d" % (width, height, left, top))
+        self.title_label.pack(expand=True)
+        # The reason is still kept (reason_var: the log and the tests read it) but it is NOT drawn: the banner shows the
+        # decision word only, so it stays a short strip that covers as little of the table as possible.
         self.reason_label = tk.Label(self.frame, textvariable=self.reason_var,
                                      font=("Segoe UI", 10), wraplength=width - 20)
-        self.reason_label.pack()
 
         self.visible = False
         self.on_dismiss = None
