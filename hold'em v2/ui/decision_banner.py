@@ -256,14 +256,23 @@ class DecisionBanner:
         # anybody measuring a string.
         self.title_font = tkfont.Font(family="Segoe UI", size=30,
                                       weight="bold", underline=1)
-        self.title_label = tk.Label(self.frame, textvariable=self.title_var,
+        # One row, centred: the decision word, and beside it (1.2.0) the chances at the flop in a smaller font, e.g.
+        # "PLAY NOW  WIN 61% | LOSE 34% | DRAW 5%". Side by side, so the banner stays one line high.
+        self.row = tk.Frame(self.frame, bd=0)
+        self.row.pack(expand=True)
+        self.title_label = tk.Label(self.row, textvariable=self.title_var,
                                     font=self.title_font)
+        self.detail_var = tk.StringVar()
+        self.detail_font = tkfont.Font(family="Segoe UI", size=14, weight="bold")
+        self.detail_label = tk.Label(self.row, textvariable=self.detail_var, font=self.detail_font)
         if height is None:
             height = self.title_font.metrics("linespace") + BANNER_MARGIN
         self.height = height
-        left = max(0, (root.winfo_screenwidth() - width) // 2)
-        self.window.geometry("%dx%d+%d+%d" % (width, height, left, top))
-        self.title_label.pack(expand=True)
+        self.width = self._base_width = width
+        self._top = top
+        self._place(width)
+        self.title_label.pack(side="left")
+        self.detail_label.pack(side="left", padx=(14, 0))
         # The reason is still kept (reason_var: the log and the tests read it) but it is NOT drawn: the banner shows the
         # decision word only, so it stays a short strip that covers as little of the table as possible.
         self.reason_label = tk.Label(self.frame, textvariable=self.reason_var,
@@ -272,8 +281,28 @@ class DecisionBanner:
         self.visible = False
         self.on_dismiss = None
         self.current = CurrentDecision()
-        for widget in (self.window, self.frame, self.title_label, self.reason_label):
+        for widget in (self.window, self.frame, self.row, self.title_label, self.detail_label, self.reason_label):
             widget.bind("<Button-1>", self._clicked)
+
+    def _place(self, width):
+        """Size and centre the banner at the top of the screen."""
+        self.width = width
+        left = max(0, (self.root.winfo_screenwidth() - width) // 2)
+        self.window.geometry("%dx%d+%d+%d" % (width, self.height, left, self._top))
+
+    def _set_detail(self, detail):
+        """The chances beside the decision word; the banner widens to fit them and shrinks back without them."""
+        detail = detail or ""
+        if detail == self.detail_var.get():
+            return
+        self.detail_var.set(detail)
+        needed = self.title_font.measure(self.title_var.get()) + (self.detail_font.measure(detail) + 14 if detail else 0) + 40
+        self._place(max(self._base_width, needed))
+
+    @property
+    def detail(self):
+        """The chances shown beside the decision, or "" (also "" when nothing is shown)."""
+        return self.detail_var.get() if self.visible else ""
 
     # -- the tracker's lifecycle -----------------------------------------------
 
@@ -318,8 +347,11 @@ class DecisionBanner:
 
     # -- showing ---------------------------------------------------------------
 
-    def show(self, decision, reason="", round_id=None, chime=True):
+    def show(self, decision, reason="", round_id=None, chime=True, detail=""):
         """Display `decision`, replacing whatever was there. Returns True if it changed.
+
+        `detail` is the short line shown beside the decision word (the chances at the flop); it is updated on every call
+        but is not part of "changed": the same decision with new chances is not a new decision.
 
         `chime=False` shows it silently: a decision that asks nothing of the watcher any more (the round it was about has
         already finished) is not worth a sound.
@@ -338,6 +370,7 @@ class DecisionBanner:
         if not changed:
             if self.visible:
                 self.reason_var.set(self._reason_text(reason))
+                self._set_detail(detail)
             return False
 
         settled = self.current.decision
@@ -347,10 +380,14 @@ class DecisionBanner:
 
         self.title_var.set(label_for(settled))
         self.reason_var.set(self._reason_text(reason))
+        self.detail_var.set("")
+        self._set_detail(detail)
+        if not detail:
+            self._place(self._base_width)
         background = colour_for(settled)
-        for widget in (self.window, self.frame, self.title_label, self.reason_label):
+        for widget in (self.window, self.frame, self.row, self.title_label, self.detail_label, self.reason_label):
             widget.configure(background=background)
-        for widget in (self.title_label, self.reason_label):
+        for widget in (self.title_label, self.detail_label, self.reason_label):
             widget.configure(foreground=FOREGROUND)
         self.window.deiconify()
         self.window.lift()

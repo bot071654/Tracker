@@ -37,6 +37,8 @@ import round_lifecycle
 from ui.ante_alert import (PENDING, READY, SHOW, UNKNOWN, AnteAlertBanner,
                            AnteAlertLogic, preround_decision)
 from ui.decision_banner import DecisionBanner, spoken
+from poker import flop_odds
+from poker import scenario_engine as _engine
 from voice.announcer import TRANSIENT, Announcer
 from voice.events import VoiceEvents
 from ui.rule_windows import (
@@ -51,6 +53,10 @@ from ui.window_geometry import (
 )
 
 logger = logging.getLogger(__name__)
+
+# The banner keys beside which the chances at the flop are shown (the Scenario Engine's PLAY / DON'T PLAY and their
+# provisional forms; never WAIT, the pre-round ANTE / SKIP or the result notices).
+ODDS_KEYS = (_engine.PLAY, _engine.DONT_PLAY, round_lifecycle.LEANING_PLAY, round_lifecycle.LEANING_DONT_PLAY)
 
 DASH = "--"
 
@@ -1473,8 +1479,17 @@ class App:
         # A decision shown once its round is already over asks nothing of the
         # watcher: it is neither sounded nor spoken. (The provisional and the
         # pending / unknown wording, which do say something, are.)
+        # Beside a PLAY / DON'T PLAY that still asks something of the watcher: the chances at the flop (1.2.0).
+        detail = ""
+        if not final and key in ODDS_KEYS and scenario.get("odds"):
+            detail = flop_odds.summary(scenario["odds"])
+            # A decision card read only weakly: the advice stands, but the watcher should look at that card first.
+            uncertain = [card for card in scenario.get("uncertain_cards") or [] if card]
+            if uncertain:
+                detail = "CHECK %s | %s" % (" ".join(uncertain), detail)
         self._publish_decision(key, reason, payload.get("round_id"),
-                               **({"chime": False, "speak": False} if final else {}))
+                               **({"chime": False, "speak": False} if final else {}),
+                               **({"detail": detail} if detail else {}))
 
     def _preround_ready(self, payload):
         """Whether the round that just ended is finished with a CONFIRMED result.
@@ -1592,7 +1607,7 @@ class App:
             self.ante_banner.hide()
 
     def _publish_decision(self, decision, reason="", round_id=None, chime=True,
-                          speak=True):
+                          speak=True, detail=""):
         """The one place a decision reaches the screen and the voice.
 
         Both consume the same `decision` argument, in this order, in this
@@ -1618,7 +1633,8 @@ class App:
             return False
         # Only a silent show is spelled out: sounding is the banner's default.
         changed = self.decision_banner.show(decision, reason, round_id,
-                                            **({} if chime else {"chime": False}))
+                                            **({} if chime else {"chime": False}),
+                                            **({"detail": detail} if detail else {}))
         if changed:
             logger.info("[DECISION] canonical=%s round=%s", decision, round_id)
             logger.info("[BANNER] displaying=%s",

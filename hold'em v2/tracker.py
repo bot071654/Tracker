@@ -1454,15 +1454,17 @@ class Tracker:
             return None
         try:
             if self.scenario_monitor is None:
+                # background=True: the chances for a new hand are worked out off this loop, so reading never stalls.
                 self.scenario_monitor = scenario_engine.ScenarioMonitor(
-                    scenario_engine.load_engine_config())
+                    scenario_engine.load_engine_config(), background=True)
             slots = {}
             for slot in CARD_SLOTS:
                 support = self.memory.support(slot)
                 slots[slot] = {"card": cards.get(slot),
                                "status": card_status(reads.get(slot), support,
                                                          card=self.memory.cards.get(slot))[0],
-                               "readings": support[1]}
+                               "readings": support[1],
+                               "best": support[2]}       # best single reading's confidence (1.2.0: uncertain-card warning)
             # The flop stays on the table for the whole hand; a card under the
             # dealer's hand is one or two cards for a moment, never all three for
             # several polls. When every flop slot has been bare that long, memory

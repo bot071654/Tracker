@@ -843,3 +843,35 @@ def test_the_reading_can_be_turned_back_on(root, engine, monkeypatch):
     finally:
         made.tracker._fake = False
         made.on_close()
+
+
+# -- 1.2.0: the chances at the flop are shown beside the engine's decision --------------------------------------------------
+
+def test_the_chances_reach_the_banner_beside_the_engines_decision(application):
+    from poker import flop_odds
+    application.start()
+    application.tracker._fake = True
+    update = payload(se.PLAY, round_id=5)
+    update["scenario"]["odds"] = flop_odds.odds(["AS", "KD"], ["7H", "2C", "9D"])
+    application._show_engine_decision(update)
+    banner = application.decision_banner
+    assert banner.text == "PLAY NOW"
+    assert banner.detail == flop_odds.summary(update["scenario"]["odds"]) and banner.detail.startswith("WIN ")
+
+
+def test_a_decision_without_chances_shows_the_word_alone(application):
+    application.start()
+    application.tracker._fake = True
+    application._show_engine_decision(payload(se.WAIT, round_id=6))
+    assert application.decision_banner.detail == ""
+
+
+def test_an_uncertain_card_is_named_beside_the_chances(application):
+    from poker import flop_odds
+    application.start()
+    application.tracker._fake = True
+    update = payload(se.PLAY, round_id=7)
+    update["scenario"]["odds"] = flop_odds.odds(["AS", "KD"], ["7H", "2C", "9D"])
+    update["scenario"]["uncertain_cards"] = ["KD"]
+    application._show_engine_decision(update)
+    assert application.decision_banner.detail == "CHECK KD | " + flop_odds.summary(update["scenario"]["odds"])

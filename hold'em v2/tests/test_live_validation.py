@@ -46,7 +46,8 @@ def session(tmp_path, monkeypatch):
     monkeypatch.setattr(tracker_module, "monitor_origin", lambda monitor=1: (0, 0))
     monkeypatch.setattr(tracker_module, "read_table", fake_read_table)
     monkeypatch.setattr(tracker_module.db, "insert_hand", lambda record: (False, None))
-    monkeypatch.setattr(se, "load_engine_config", lambda: se.EngineConfig())
+    # The scripted hands below expect the structural rules' decisions (the odds decide by default since 1.2.0).
+    monkeypatch.setattr(se, "load_engine_config", lambda: se.EngineConfig(decision_source="patterns"))
     monkeypatch.setattr(lv, "SESSIONS", str(tmp_path))
     monkeypatch.setattr(lv, "MIN_FRAME_GAP", 0.0)          # scripted polls take no time
     lv.force_read_only()

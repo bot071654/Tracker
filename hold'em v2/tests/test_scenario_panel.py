@@ -15,7 +15,9 @@ def slots(cards, status="CONFIRMED", readings=5):
 
 
 TRIPS = {"player_1": "7S", "player_2": "7D", "flop_1": "7H", "flop_2": "KC", "flop_3": "3S"}
-NOTHING = {"player_1": "JS", "player_2": "9D", "flop_1": "7C", "flop_2": "5H", "flop_3": "2S"}
+# A hand that is DON'T PLAY by the structural rules and by the odds alike (1.2.0 decides by the odds): 3-7 offsuit, no draw,
+# under a J-Q flop.
+NOTHING = {"player_1": "3C", "player_2": "7D", "flop_1": "JH", "flop_2": "QS", "flop_3": "2D"}
 
 
 def view(scenario):
@@ -56,9 +58,9 @@ def test_dont_play_is_shown_with_a_space_and_the_actual_hand():
     assert shown["decision"] == "Decision: DON'T PLAY"
     assert "Scenario: NONE - hand HIGH_CARD" in shown["details"]
     assert "Matched: none" in shown["details"]
-    # Why nothing matched, in the engine's words.
+    # Why, in the engine's words: since 1.2.0 the chances and the result of calling vs folding.
     assert "Reason:" in shown["details"]
-    assert "no pair, two pair, trips" in shown["details"]
+    assert "WIN" in shown["details"] and "loses less" in shown["details"]
 
 
 def test_wait_shows_the_reason_and_which_cards_are_missing_and_why():

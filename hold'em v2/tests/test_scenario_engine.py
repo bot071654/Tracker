@@ -14,6 +14,9 @@ from poker.hand_evaluator import InvalidCardError
 
 
 def decide(player, flop, **config):
+    # These tests are about the ten structural rules, so they decide by them; the odds decision (the default since 1.2.0)
+    # is tested in test_flop_odds.py.
+    config.setdefault("decision_source", "patterns")
     return se.detect_player_decision(player, flop, se.EngineConfig(**config).validate())
 
 

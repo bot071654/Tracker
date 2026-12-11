@@ -84,6 +84,7 @@ import logging
 import os
 from dataclasses import asdict, dataclass, field, fields
 
+from poker import flop_odds
 from poker.hand_evaluator import (
     HAND_NAMES, InvalidCardError, RANK_VALUES, _straight_high, dealer_qualifies,
     evaluate_hand, normalize_card, parse_card,
@@ -161,6 +162,7 @@ ALL_SCENARIOS = list(SCENARIO_GROUP)
 PRIMARY_FROM_HAND = {STRAIGHT, FULL_HOUSE, FOUR_OF_A_KIND, STRAIGHT_FLUSH, ROYAL_FLUSH}
 
 WAIT_REASON = "Waiting for confirmed player + flop cards"
+ODDS_PENDING_REASON = "Working out the chances for these cards"
 
 # Hand statuses the tracker reports (tracker.CONFIRMED / tracker.HELD). Named
 # here as strings so the engine never imports the capture stack; a test checks
@@ -170,6 +172,7 @@ HELD_STATUS = "HELD"
 ACCEPTED_STATUSES = (CONFIRMED_STATUS, HELD_STATUS)
 
 HIGH_CARD_SOURCES = ("player", "player_and_flop")
+DECISION_SOURCES = ("odds", "patterns")
 
 
 @dataclass
@@ -188,6 +191,17 @@ class EngineConfig:
     # Readings CardMemory must hold for a card before it counts as confirmed.
     # tracker.CONFIRMING_READINGS is 2, which is what CONFIRMED already means.
     min_readings: int = 2
+    # What decides PLAY / DON'T_PLAY (1.2.0). "odds": the win / lose / draw chances and the average result of calling vs
+    # folding for these exact five cards (poker/flop_odds.py), PLAY when calling loses less than folding. "patterns": the
+    # ten structural rules above, as before 1.2.0. The rules are still detected and logged either way.
+    decision_source: str = "odds"
+    # The ante paytable the odds use (hand name -> times the ante). Anything not listed pays 1:1.
+    ante_paytable: dict = field(default_factory=lambda: dict(flop_odds.DEFAULT_ANTE_PAYTABLE))
+    # Dealer hands drawn per turn/river pair when working out the odds (6 gives about one point of accuracy).
+    dealer_samples: int = flop_odds.DEFAULT_DEALER_SAMPLES
+    # A decision card whose best reading is below this confidence is reported as uncertain, and the banner says "CHECK <card>"
+    # beside the decision. Real reads are typically 0.85-0.92 (median 0.89 on this project's logs); 0 turns the warning off.
+    uncertain_confidence: float = 0.75
 
     def validate(self):
         ranks = []
@@ -207,6 +221,11 @@ class EngineConfig:
             raise ValueError("Unknown scenario(s) in play_scenarios: %s"
                              % ", ".join(unknown))
         self.min_readings = max(1, int(self.min_readings))
+        if self.decision_source not in DECISION_SOURCES:
+            raise ValueError("decision_source must be one of %s" % ", ".join(DECISION_SOURCES))
+        self.ante_paytable = {str(name): float(value) for name, value in dict(self.ante_paytable).items()}
+        self.dealer_samples = max(1, int(self.dealer_samples))
+        self.uncertain_confidence = float(self.uncertain_confidence)
         return self
 
 
@@ -347,8 +366,11 @@ def _group_flags(checks):
     return flags
 
 
-def detect_player_decision(player_cards, flop_cards, config=None):
+def detect_player_decision(player_cards, flop_cards, config=None, background=False):
     """The decision for five confirmed cards. Raises InvalidCardError on bad input.
+
+    `background=True` (the tracker's loop) never waits for the chances: until they have been worked out on a background thread
+    the decision is WAIT ("working out the chances"), a poll or two later it is PLAY / DON'T_PLAY.
 
     Callers with unconfirmed cards want evaluate_round(), which returns WAIT
     instead of ever reaching this.
@@ -372,6 +394,20 @@ def detect_player_decision(player_cards, flop_cards, config=None):
                      "player's cards" if config.high_card_source == "player"
                      else "player's cards or the flop"))
 
+    chances = None
+    if config.decision_source == "odds":
+        if background:
+            chances = flop_odds.odds_if_ready(player, flop, config.ante_paytable, config.dealer_samples)
+        else:
+            chances = flop_odds.odds(player, flop, config.ante_paytable, config.dealer_samples)
+        if chances is None:
+            decision, reason = WAIT, ODDS_PENDING_REASON
+        else:
+            decision = chances["decision"]
+            reason = "%s; calling averages %+.2f antes, folding -1.00 (%s)" % (
+                flop_odds.summary(chances), chances["ev_call"],
+                "calling loses less" if decision == PLAY else "folding loses less")
+
     return {
         "player_cards": player,
         "flop_cards": flop,
@@ -382,6 +418,7 @@ def detect_player_decision(player_cards, flop_cards, config=None):
         "primary_scenario": _primary_scenario(evaluated["category"], matched),
         "decision": decision,
         "reason": reason,
+        "odds": chances,
         "dry_run": DRY_RUN,
     }
 
@@ -480,7 +517,7 @@ def gate_slots(slots, config=None):
     return problems
 
 
-def evaluate_round(slots, round_id=None, config=None, dealer=None):
+def evaluate_round(slots, round_id=None, config=None, dealer=None, background=False):
     """The full result for one poll: WAIT, or the decision with its reasons.
 
     `dealer` is the dict from evaluate_dealer_qualification, when there is one;
@@ -501,8 +538,8 @@ def evaluate_round(slots, round_id=None, config=None, dealer=None):
         }
     else:
         try:
-            result = detect_player_decision(player, flop, config)
-            result["wait_reasons"] = []
+            result = detect_player_decision(player, flop, config, background=background)
+            result["wait_reasons"] = [ODDS_PENDING_REASON] if result["decision"] == WAIT else []
         except InvalidCardError as exc:
             result = {
                 "player_cards": player, "flop_cards": flop, "detected_hand": None,
@@ -511,6 +548,12 @@ def evaluate_round(slots, round_id=None, config=None, dealer=None):
                 "reason": "cards cannot be evaluated", "wait_reasons": [str(exc)],
                 "dry_run": DRY_RUN,
             }
+
+    # Decision cards that were confirmed on a weak best reading: the decision stands, but the watcher is told to check them.
+    result["uncertain_cards"] = [
+        (slots.get(slot) or {}).get("card") for slot in PLAYER_SLOTS + FLOP_SLOTS
+        if (slots.get(slot) or {}).get("card") and (slots.get(slot) or {}).get("best") is not None
+        and float((slots.get(slot) or {}).get("best")) < config.uncertain_confidence]
 
     dealer = dealer or {}
     result["round_id"] = round_id
@@ -542,6 +585,10 @@ def format_decision(result):
     lines += (["- %s" % name for name in result["matched_scenarios"]] or ["- none"])
     lines += ["", "[PRIMARY]", result["primary_scenario"],
               "", "[DECISION]", "%s  (%s)" % (result["decision"], result["reason"])]
+    chances = result.get("odds")
+    if chances:
+        lines += ["", "[ODDS]", "%s | dealer qualifies %d%% | call %+.2f antes, fold -1.00" % (
+            flop_odds.summary(chances), round(100 * chances["dealer_qualifies"]), chances["ev_call"])]
     return "\n".join(lines)
 
 
@@ -577,8 +624,9 @@ class ScenarioMonitor:
     the log. A new round id starts everything afresh.
     """
 
-    def __init__(self, config=None, log=None):
+    def __init__(self, config=None, log=None, background=False):
         self.config = config or EngineConfig()
+        self.background = background          # the tracker's loop: never wait for the chances (see detect_player_decision)
         self.log = log or logger
         self.round_id = object()
         self._logged_wait = False
@@ -607,7 +655,7 @@ class ScenarioMonitor:
         if board_ready and dealer_cards and all(dealer_cards) and all(board):
             dealer = evaluate_dealer_qualification(dealer_cards, board)
 
-        result = evaluate_round(slots, round_id, self.config, dealer)
+        result = evaluate_round(slots, round_id, self.config, dealer, background=self.background)
         self.last_result = result
 
         if result["decision"] == WAIT:
