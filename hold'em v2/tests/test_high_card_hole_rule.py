@@ -146,7 +146,10 @@ def test_the_saved_production_rule_asks_about_the_hole_cards():
     saved = json.load(open(SAVED, encoding="utf-8"))
     rules = [rule for rule in saved["flop"]["rules"]
              if rule["hand"] == scenarios.HIGH_CARD]
-    assert [rule["condition"] for rule in rules] == [HIGH_AKQ_HOLE]
+    # The A/K/Q rule asks about the hole cards and comes first; the "no draw -> fold" rule added on 2026-12-10 only ever
+    # fires after it, for a High Card hand with no A/K/Q in the hole (first match wins).
+    assert [(rule["condition"], rule["action"]) for rule in rules] == [
+        (HIGH_AKQ_HOLE, scenarios.PLAY), ("no draw", scenarios.FOLD)]
 
 
 def test_the_saved_rule_and_the_shipped_default_are_the_same_question():

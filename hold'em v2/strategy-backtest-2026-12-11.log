@@ -1,0 +1,47 @@
+HOLD'EM TRACKER - STRATEGY BACKTEST (read-only, 769 recorded rounds, generated 2026-12-11 14:59)
+Results assume standard Casino Hold'em payouts; your friend's site may pay differently. Small groups (n under ~30) are not reliable.
+
+Hands usable: 769   payout model: ante 1, call 2; fold loses 1; ante paytable Royal 100, SF 20, Quads 10, Full House 3, Flush 2, else 1
+
+BY FLOP SITUATION (what you know when you decide)   EV of CALL per hand in antes; folding = -1.00
+  Full House                                           n=  1  call EV +5.00 (95% range  -inf.. +inf)  -> unclear
+  Flush                                                n=  2  call EV +4.00 (95% range +4.00..+4.00)  -> CALL
+  Three of a Kind                                      n= 17  call EV +2.82 (95% range +1.83..+3.82)  -> CALL
+  Pair using my card (lower pair) + flush draw         n=  3  call EV +2.00 (95% range +0.87..+3.13)  -> CALL
+  Two Pair                                             n= 36  call EV +1.56 (95% range +0.63..+2.48)  -> CALL
+  Pair using my card (top pair) + flush draw           n=  1  call EV +1.00 (95% range  -inf.. +inf)  -> unclear
+  High Card, A/K/Q in my hand + open straight draw     n=  4  call EV +1.00 (95% range -1.77..+3.77)  -> unclear
+  Pair on the board only + flush draw                  n=  4  call EV +1.00 (95% range -2.10..+4.10)  -> unclear
+  Pair using my card (top pair)                        n= 57  call EV +0.79 (95% range +0.17..+1.41)  -> CALL
+  Pair using my card (lower pair) + gutshot            n= 11  call EV +0.64 (95% range -0.84..+2.11)  -> CALL
+  Pair using my card (lower pair)                      n=109  call EV +0.38 (95% range -0.10..+0.85)  -> CALL
+  Pocket pair                                          n= 41  call EV +0.34 (95% range -0.48..+1.17)  -> CALL
+  High Card, no A/K/Q in my hand + open straight draw  n=  9  call EV +0.33 (95% range -1.49..+2.15)  -> unclear
+  Pair using my card (top pair) + gutshot              n=  5  call EV +0.20 (95% range -2.46..+2.86)  -> unclear
+  Pair using my card (lower pair) + open straight draw n=  2  call EV +0.00 (95% range -5.88..+5.88)  -> unclear
+  High Card, A/K/Q in my hand + flush draw             n=  8  call EV -0.25 (95% range -2.37..+1.87)  -> unclear
+  High Card, A/K/Q in my hand + gutshot                n= 25  call EV -0.28 (95% range -1.36..+0.80)  -> unclear
+  High Card, A/K/Q in my hand                          n=135  call EV -0.41 (95% range -0.84..+0.03)  -> CALL
+  High Card, no A/K/Q in my hand + gutshot             n= 39  call EV -0.41 (95% range -1.18..+0.36)  -> unclear
+  High Card, no A/K/Q in my hand + flush draw          n= 19  call EV -0.58 (95% range -1.70..+0.55)  -> unclear
+  Pair on the board only                               n= 75  call EV -0.85 (95% range -1.48..-0.23)  -> unclear
+  Pair on the board only + gutshot                     n=  6  call EV -1.00 (95% range -2.96..+0.96)  -> unclear
+  High Card, no A/K/Q in my hand                       n=156  call EV -1.15 (95% range -1.50..-0.80)  -> unclear
+  Pocket pair + gutshot                                n=  2  call EV -1.50 (95% range -4.44..+1.44)  -> unclear
+  Pocket pair + flush draw                             n=  1  call EV -3.00 (95% range  -inf.. +inf)  -> unclear
+  Pair using my card (top pair) + open straight draw   n=  1  call EV -3.00 (95% range  -inf.. +inf)  -> unclear
+
+STRATEGIES ON THE SAME 769 HANDS
+  Always call                                                    total   -107 antes  per hand -0.139 (95% -0.327..+0.048)  folds   0 ( 0.0%)
+  Always fold                                                    total   -769 antes  per hand -1.000 (95% -1.000..-1.000)  folds 769 (100.0%)
+  Scenario Engine as installed (PLAY on any of its 10 patterns)  total   -136 antes  per hand -0.177 (95% -0.342..-0.012)  folds 225 (29.3%)
+  Your flop rules as installed (scenarios.json)                  total   -390 antes  per hand -0.507 (95% -0.652..-0.362)  folds 363 (47.2%)
+  Simple: call unless High Card with no A/K and no flush/open draw total   -121 antes  per hand -0.157 (95% -0.322..+0.007)  folds 232 (30.2%)
+  Simple: call unless High Card with no flush/open draw          total   -204 antes  per hand -0.265 (95% -0.414..-0.116)  folds 355 (46.2%)
+
+WHICH OF YOUR FLOP RULES COSTS WHAT (vs calling those same hands)
+  If Pair with no draw, fold                                                  fold n=207  result  -207  if called instead  +100  difference  -307
+  If the flop is paired, play on                                              play n=120  result   +12  if called instead   +12  difference    +0
+  If the hand is High Card and one of my two cards is A, K or Q, play on      play n=172  result   -60  if called instead   -60  difference    +0
+  (default: play)                                                             play n=114  result   +21  if called instead   +21  difference    +0
+  If High Card with no draw, fold                                             fold n=156  result  -156  if called instead  -180  difference   +24

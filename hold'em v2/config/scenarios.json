@@ -68,6 +68,12 @@
                     "corrected_decision": "fold",
                     "matched_rule": null
                 }
+            },
+            {
+                "hand": "High Card",
+                "condition": "no draw",
+                "action": "fold",
+                "name": "If High Card with no draw, fold"
             }
         ]
     }

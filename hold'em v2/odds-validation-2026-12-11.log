@@ -1,0 +1,22 @@
+HOLD'EM TRACKER 1.2.0 - FLOP ODDS CHECKED AGAINST 769 RECORDED ROUNDS (read-only, 2026-12-11)
+Payouts assumed: standard Casino Hold'em (ante 1 + call 2; ante paytable Royal 100, SF 20, Quads 10, Full House 3, Flush 2, else 1).
+
+CALIBRATION: predicted chance of the player winning vs what actually happened
+  predicted   0- 20%  n= 49  average predicted  15.9%  actually won  18.4% (+/-10.8)
+  predicted  20- 35%  n=195  average predicted  27.8%  actually won  25.1% (+/- 6.1)
+  predicted  35- 50%  n=188  average predicted  42.8%  actually won  41.5% (+/- 7.0)
+  predicted  50- 65%  n=156  average predicted  56.3%  actually won  57.1% (+/- 7.8)
+  predicted  65- 80%  n=116  average predicted  72.0%  actually won  73.3% (+/- 8.1)
+  predicted  80-100%  n= 65  average predicted  86.8%  actually won  83.1% (+/- 9.1)
+
+STRATEGIES ON THE SAME 769 RECORDED HANDS (result in antes)
+  Always call                                  total  -107   per hand -0.139 (95% -0.327..+0.048)   folds   0 ( 0.0%)
+  Scenario Engine, 10 patterns (before 1.2.0)  total  -136   per hand -0.177 (95% -0.342..-0.012)   folds 225 (29.3%)
+  Scenario Engine, odds (1.2.0)                total   -53   per hand -0.069 (95% -0.243..+0.105)   folds 130 (16.9%)
+
+Expected result per hand when following the odds: -0.023 antes (the house edge; no strategy removes it).
+Hands where the odds and the old patterns disagree: 147 (odds PLAY / patterns DON'T: 121; odds DON'T / patterns PLAY: 26).
+
+Accuracy of the calculation: every turn/river pair is used exactly, 6 dealer hands are sampled per pair (6,486 rounds per
+situation), seeded from the five cards. Checked against a full exact count for two hands: within 0.5 points on win/lose/tie
+and 0.02 antes on the result of calling.

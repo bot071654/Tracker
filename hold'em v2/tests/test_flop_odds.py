@@ -164,13 +164,18 @@ def test_a_decision_without_chances_shows_none_and_the_banner_shrinks_back(banne
 
 # -- worked out off the tracker's loop (1.2.0) -----------------------------------------------------------------------------
 
+@pytest.fixture
+def background(monkeypatch):
+    monkeypatch.setattr(fo, "BACKGROUND", True)
+
+
 def _forget():
     with fo._lock:
         fo._cache.clear()
         fo._pending.clear()
 
 
-def test_the_tracker_never_waits_for_the_chances_it_gets_wait_then_the_answer():
+def test_the_tracker_never_waits_for_the_chances_it_gets_wait_then_the_answer(background):
     _forget()
     hole, flop = ["QC", "JD"], ["4H", "9S", "2C"]
     assert fo.odds_if_ready(hole, flop) is None                 # started in the background, nothing to wait for
@@ -179,7 +184,7 @@ def test_the_tracker_never_waits_for_the_chances_it_gets_wait_then_the_answer():
     assert ready == fo.odds(hole, flop)                         # the same answer the direct call gives
 
 
-def test_a_hand_is_worked_out_once_however_often_it_is_asked_for(monkeypatch):
+def test_a_hand_is_worked_out_once_however_often_it_is_asked_for(monkeypatch, background):
     _forget()
     calls = []
     real = fo._odds
@@ -190,12 +195,12 @@ def test_a_hand_is_worked_out_once_however_often_it_is_asked_for(monkeypatch):
     assert len(calls) == 1
 
 
-def test_a_bad_hand_is_refused_at_once_not_in_the_background():
+def test_a_bad_hand_is_refused_at_once_not_in_the_background(background):
     with pytest.raises(ValueError):
         fo.odds_if_ready(["AS", "AS"], ["2C", "3D", "4H"])
 
 
-def test_the_engine_in_the_trackers_loop_says_wait_until_the_chances_are_ready():
+def test_the_engine_in_the_trackers_loop_says_wait_until_the_chances_are_ready(background):
     _forget()
     hole, flop = ["10C", "JD"], ["4H", "9S", "2C"]
     first = se.detect_player_decision(hole, flop, background=True)

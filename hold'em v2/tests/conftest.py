@@ -67,3 +67,13 @@ def tracker_test_defaults(monkeypatch):
         self._own_rects = lambda: []
 
     monkeypatch.setattr(tracker.Tracker, "__init__", init)
+
+
+@pytest.fixture(autouse=True)
+def odds_without_a_background_thread(monkeypatch):
+    """The chances at the flop are worked out on a background thread in the app (poker/flop_odds.py), so the poll that
+    confirms the flop says WAIT and the next one, ~0.2 s later, has the answer. Tests drive the tracker with instant scripted
+    polls, which would race that thread, so here the answer is worked out on the spot. The tests about the background
+    behaviour itself switch it back on."""
+    from poker import flop_odds
+    monkeypatch.setattr(flop_odds, "BACKGROUND", False)

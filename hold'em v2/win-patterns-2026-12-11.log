@@ -1,0 +1,130 @@
+HOLD'EM TRACKER - WIN PATTERN LOG   (read-only analysis of Railway poker_hands, generated 2026-12-11 14:57)
+Rounds: 769   first 2026-09-10 22:31   last 2026-12-11 14:02 (India time, round start)   sessions (30-min gap or other laptop): 68
+NOTE: each round is dealt from a fresh shuffle. Patterns below DESCRIBE the past; section 9 tests whether any of them is more than chance.
+
+[1] OVERALL
+  Dealer   368   47.9%
+  Player   364   47.3%
+  Tie       37    4.8%
+  Dealer qualified: 586 of 769 ( 76.2%); when the dealer did NOT qualify the winner was: {'Dealer': 37, 'Player': 142, 'Tie': 4}
+
+[2] STREAKS (within a session; a tie ends a streak)
+  DEALER winning streaks: 197 streaks, longest 8
+      1 in a row: 103 times  ############################################################+
+      2 in a row:  52 times  ####################################################
+      3 in a row:  22 times  ######################
+      4 in a row:  12 times  ############
+      5 in a row:   3 times  ###
+      6 in a row:   4 times  ####
+      8 in a row:   1 times  #
+  PLAYER winning streaks: 205 streaks, longest 9
+      1 in a row: 119 times  ############################################################+
+      2 in a row:  53 times  #####################################################
+      3 in a row:  18 times  ##################
+      4 in a row:   5 times  #####
+      5 in a row:   3 times  ###
+      6 in a row:   3 times  ###
+      7 in a row:   1 times  #
+      8 in a row:   2 times  ##
+      9 in a row:   1 times  #
+
+[3] WHAT CAME NEXT (all transitions inside a session)
+  after the last 1 round(s):
+     D    -> Dealer  50.0%  Player  44.4%  Tie   5.6%   (n=342)
+     P    -> Dealer  47.4%  Player  48.6%  Tie   4.0%   (n=327)
+     T    -> Dealer  59.4%  Player  34.4%  Tie   6.2%   (n=32)
+  after the last 2 round(s):
+     DD   -> Dealer  47.5%  Player  47.5%  Tie   4.9%   (n=162)
+     PP   -> Dealer  44.5%  Player  50.0%  Tie   5.5%   (n=146)
+     PD   -> Dealer  53.5%  Player  40.1%  Tie   6.3%   (n=142)
+     DP   -> Dealer  50.0%  Player  47.1%  Tie   2.9%   (n=138)
+     DT   -> Dealer  58.8%  Player  29.4%  Tie  11.8%   (n=17)
+     TD   -> Dealer  37.5%  Player  56.2%  Tie   6.2%   (n=16)
+     PT   -> Dealer  61.5%  Player  38.5%  Tie   0.0%   (n=13)
+     TP   -> Dealer  36.4%  Player  54.5%  Tie   9.1%   (n=11)
+  after the last 3 round(s):
+     DDD  -> Dealer  47.3%  Player  45.9%  Tie   6.8%   (n=74)
+     DDP  -> Dealer  47.9%  Player  47.9%  Tie   4.1%   (n=73)
+     PDD  -> Dealer  45.1%  Player  52.1%  Tie   2.8%   (n=71)
+     PPP  -> Dealer  38.6%  Player  57.1%  Tie   4.3%   (n=70)
+     DPD  -> Dealer  45.3%  Player  48.4%  Tie   6.2%   (n=64)
+     PPD  -> Dealer  63.9%  Player  31.1%  Tie   4.9%   (n=61)
+     DPP  -> Dealer  47.5%  Player  45.8%  Tie   6.8%   (n=59)
+     PDP  -> Dealer  56.9%  Player  43.1%  Tie   0.0%   (n=51)
+     DDT  -> Dealer  50.0%  Player  37.5%  Tie  12.5%   (n=8)
+     DTD  -> Dealer  25.0%  Player  75.0%  Tie   0.0%   (n=8)
+     TDP  -> Dealer  37.5%  Player  50.0%  Tie  12.5%   (n=8)
+     PPT  -> Dealer  62.5%  Player  37.5%  Tie   0.0%   (n=8)
+     (D = dealer won, P = player won, T = tie; read oldest to newest, e.g. 'DD' = the dealer won the last two)
+
+[4] AFTER A STREAK OF LENGTH k, DOES IT CONTINUE?
+  Dealer won exactly 1 in a row -> next round Dealer again:  52.2% (n=180)
+  Dealer won exactly 2 in a row -> next round Dealer again:  47.7% (n=88)
+  Dealer won exactly 3 in a row -> next round Dealer again:  50.0% (n=40)
+  Dealer won exactly 4 in a row -> next round Dealer again:  42.1% (n=19)
+  Player won exactly 1 in a row -> next round Player again:  47.5% (n=181)
+  Player won exactly 2 in a row -> next round Player again:  43.4% (n=76)
+  Player won exactly 3 in a row -> next round Player again:  45.5% (n=33)
+  Player won exactly 4 in a row -> next round Player again:  71.4% (n=14)
+
+[5] PLAYER HAND (best five of player's cards) -> who won
+  Pair             n=360  Player  41.4%  Dealer  54.4%  Tie   4.2%
+  Two Pair         n=181  Player  65.2%  Dealer  30.4%  Tie   4.4%
+  High Card        n=129  Player  16.3%  Dealer  81.4%  Tie   2.3%
+  Three of a Kind  n= 35  Player  77.1%  Dealer  20.0%  Tie   2.9%
+  Straight         n= 31  Player  67.7%  Dealer  12.9%  Tie  19.4%
+  Flush            n= 21  Player  90.5%  Dealer   4.8%  Tie   4.8%
+  Full House       n= 11  Player  81.8%  Dealer   0.0%  Tie  18.2%
+  Straight Flush   n=  1  Player   0.0%  Dealer   0.0%  Tie 100.0%
+
+[6] DEALER HAND -> who won
+  Pair             n=362  Dealer  40.1%  Player  55.8%  Tie   4.1%
+  Two Pair         n=174  Dealer  69.0%  Player  26.4%  Tie   4.6%
+  High Card        n=127  Dealer  14.2%  Player  83.5%  Tie   2.4%
+  Straight         n= 36  Dealer  75.0%  Player   8.3%  Tie  16.7%
+  Three of a Kind  n= 32  Dealer  84.4%  Player  12.5%  Tie   3.1%
+  Flush            n= 20  Dealer  85.0%  Player  10.0%  Tie   5.0%
+  Full House       n= 15  Dealer  80.0%  Player   6.7%  Tie  13.3%
+  Four of a Kind   n=  2  Dealer 100.0%  Player   0.0%  Tie   0.0%
+  Straight Flush   n=  1  Dealer   0.0%  Player   0.0%  Tie 100.0%
+
+[7] TWO HOLE CARDS -> who won
+  player pocket pair        n= 59  Player  59.3%  Dealer  37.3%  Tie   3.4%
+  player has A/K/Q          n=297  Player  55.6%  Dealer  41.1%  Tie   3.4%
+  player no pair, no A/K/Q  n=413  Player  39.7%  Dealer  54.2%  Tie   6.1%
+  dealer pocket pair        n= 53  Player  34.0%  Dealer  60.4%  Tie   5.7%
+  dealer has A/K/Q          n=320  Player  40.9%  Dealer  55.3%  Tie   3.8%
+  dealer no pair, no A/K/Q  n=396  Player  54.3%  Dealer  40.2%  Tie   5.6%
+
+[8] BY TIME OF DAY (India time) and BY DAY
+  00:00-06:00  n= 21  Player  57.1%  Dealer  38.1%  Tie   4.8%
+  06:00-12:00  n=112  Player  47.3%  Dealer  49.1%  Tie   3.6%
+  12:00-18:00  n=534  Player  47.9%  Dealer  47.8%  Tie   4.3%
+  18:00-24:00  n=102  Player  42.2%  Dealer  49.0%  Tie   8.8%
+  2026-09-10  n= 29  Player   8  Dealer  19  Tie  2   DDDDDDPTDDDDDPPDDTDPDDDDPDPPP
+  2026-09-11  n= 58  Player  24  Dealer  31  Tie  3   DDPDPDDPDTDDDDPPDDPPTDPPDDDDTPPDDPPPPDPDDPPDDPDPDDPDPPDDDP
+  2026-09-12  n= 76  Player  33  Dealer  40  Tie  3   DPPDPDDDPDPDPPDDDPPPDDPTPPDPPPDDPPPDDDPPDDPDPPPPDPDDDDTPDDPDDDTDPPDDPDDDDDPD
+  2026-09-13  n= 21  Player  10  Dealer   8  Tie  3   PDTPPTPDPPDDDPDPDTDPP
+  2026-09-16  n= 42  Player  21  Dealer  21  Tie  0   DDPPDDDPPDDPDDPPPPPPPPPDDPDDDPPDDPDDPPDDDP
+  2026-09-17  n= 12  Player   5  Dealer   7  Tie  0   DPPDDPDPDDDP
+  2026-09-19  n= 13  Player   6  Dealer   7  Tie  0   DDDDPDPDDPPPP
+  2026-09-22  n= 34  Player  20  Dealer  13  Tie  1   PPPDPDPPDTDPDPPPPPPPDDPPPDPDDDDDPP
+  2026-09-23  n= 36  Player  16  Dealer  18  Tie  2   DTDDDDDPPPDDDPDDPPPPPPPDPDDDPPDDPPTD
+  2026-09-24  n= 12  Player   8  Dealer   4  Tie  0   PPPDDPPDPPDP
+  2026-09-25  n= 17  Player  14  Dealer   3  Tie  0   PPPDPPDPPPPPPPDPP
+  2026-09-26  n= 24  Player  13  Dealer  11  Tie  0   PPDPDPDDPDPPDDPPPDDPDDPP
+  2026-09-27  n=  9  Player   7  Dealer   2  Tie  0   PDPDPPPPP
+  2026-09-29  n=  1  Player   0  Dealer   0  Tie  1   T
+  2026-10-15  n=  6  Player   2  Dealer   4  Tie  0   DPDDDP
+  2026-10-17  n=  5  Player   2  Dealer   2  Tie  1   PDPDT
+  2026-10-21  n= 32  Player  12  Dealer  18  Tie  2   DPDPPDTDPDPPPDPPPDDDDPTDDDPDDDDD
+  2026-10-22  n= 62  Player  30  Dealer  28  Tie  4   PPPPPPPPPPTPPDDDDDPDPDDPPPPDDDPDTPPPDDDDTTDPDDDDPDPDPDPPDDDPPD
+  2026-12-10  n=120  Player  57  Dealer  52  Tie 11   DPPPDPDTDDPDPDDDDTDPPPPPPDPDPPTPDDDDTPPDPDDPDPDDPDPDPDDPDDPDPPPPPPPPTDDDDDDDDPPDPPPTPTDDDD
+  2026-12-11  n=160  Player  76  Dealer  80  Tie  4   PPPPPPDPPPDDPDPDPDDDDPPDTPPDDDPPPPDDTDDPDPDDPPDPDDDDDDPDPPPPPDDPDDDDDDPPDDPDPDPPPDPPDDDDPP
+
+[9] IS ANY PATTERN MORE THAN CHANCE?  (real order vs 5,000 random reorderings of the same results within each session)
+  number of streaks              real 437      chance range (95%) 430 .. 478      p=0.18  within chance
+  longest dealer streak          real 8        chance range (95%) 6 .. 12       p=1.00  within chance
+  longest player streak          real 9        chance range (95%) 5 .. 11       p=0.30  within chance
+  P(dealer | dealer just won)    real 0.500    chance range (95%) 0.442 .. 0.517    p=0.28  within chance
+  P(player | player just won)    real 0.486    chance range (95%) 0.423 .. 0.500    p=0.20  within chance

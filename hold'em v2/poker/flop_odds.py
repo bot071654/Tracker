@@ -120,6 +120,10 @@ def call_result(player_score, dealer_score, paytable):
     return 0
 
 
+# odds_if_ready works out a new hand on a background thread (the app). Tests that drive the tracker with instant scripted polls
+# turn this off (tests/conftest.py) so the answer is there on the very poll that confirms the flop, as it is one real poll later.
+BACKGROUND = True
+
 _CACHE_SIZE = 512
 _cache = OrderedDict()                 # key -> result tuple, most recently used last
 _pending = set()                       # keys being worked out in the background
@@ -173,6 +177,8 @@ def odds_if_ready(hole, flop, paytable=None, dealer_samples=DEFAULT_DEALER_SAMPL
     twice, a card missing) raises ValueError here, at once, exactly as odds() does.
     """
     global _executor
+    if not BACKGROUND:
+        return odds(hole, flop, paytable, dealer_samples)
     key = _key(hole, flop, paytable, dealer_samples)
     found = _cached(key)
     if found is not None:

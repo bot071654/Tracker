@@ -115,6 +115,9 @@ def run(monkeypatch):
             reads[slot]["card"] = None
         made._read_table = lambda: (cards, reads)
         made._tick()
+        # Since 1.2.0 the chances are worked out off the tracker's loop; real polls are ~0.2 s apart, so let that finish.
+        from poker import flop_odds
+        flop_odds.wait_until_idle()
         last = None
         while not made.events.empty():
             kind, payload = made.events.get_nowait()

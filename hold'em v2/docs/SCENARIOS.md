@@ -163,6 +163,8 @@ only that the tracker window no longer shows their recommendation.
 |---|---|---|---|---|
 | 1 | Any | the flop is paired | `Play on` | "Two flop cards share a rank — play on." |
 | 2 | High Card | one of my two cards is A, K or Q | `Play on` | "I have nothing made, but I hold an ace, king or queen — play on." |
+| 3 | Pair | no draw | `Fold` | "Just a pair, and no draw to anything better — fold." (taught via Teach / Correct, 2026-09-26) |
+| 4 | High Card | no draw | `Fold` | "Nothing made, no A/K/Q in the hole, and no draw — fold. Rule 2 is checked first, so this only ever fires when rule 2 did not." |
 | — | — | default | `Play on` | "Otherwise, play on." |
 
 **Rules 1 and 2 can never both match.** If the flop is paired then the board
@@ -195,10 +197,14 @@ No flop rule looks at the dealer, and no dealer-dependent flop logic is to be
 added. This is recorded here so the missing dealer clause is not mistaken for
 an oversight and "restored" later.
 
-### There is no Fold rule
+### The two Fold rules
 
-`Fold` exists as an action the rule model can express, but **no Fold rule is
-configured and none is to be invented.**
+`Fold` is an action the rule model can express, and two rules now use it: rule 3
+(`Pair`, no draw — taught via Teach / Correct) and rule 4 (`High Card`, no
+draw). Both say the same thing in different words: with nothing made, no draw,
+and (for High Card) no A/K/Q in the hole, there is nothing to continue with.
+No further Fold rule is to be invented beyond these two without the same kind
+of explicit confirmation.
 
 ### Why these are no longer shown — a note on the history
 
