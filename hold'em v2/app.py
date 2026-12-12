@@ -1483,6 +1483,8 @@ class App:
         detail = ""
         if not final and key in ODDS_KEYS and scenario.get("odds"):
             detail = flop_odds.summary(scenario["odds"])
+            if scenario.get("my_rule_applied"):
+                detail = "MY RULE | %s" % detail
             # A decision card read only weakly: the advice stands, but the watcher should look at that card first.
             uncertain = [card for card in scenario.get("uncertain_cards") or [] if card]
             if uncertain:

@@ -202,6 +202,20 @@ class EngineConfig:
     # A decision card whose best reading is below this confidence is reported as uncertain, and the banner says "CHECK <card>"
     # beside the decision. Real reads are typically 0.85-0.92 (median 0.89 on this project's logs); 0 turns the warning off.
     uncertain_confidence: float = 0.75
+    # The player's own pair rule (2026-12-12). It applies when the made hand from the two hole cards and the flop is exactly one
+    # Pair (the pair may be in the player's cards or on the flop), and then decides instead of the odds (decision_source "odds"):
+    #     a pair of 2s or 3s                                   -> PLAY
+    #     a higher pair, with an A, K, Q or J in the hole       -> PLAY
+    #     a higher pair without one                             -> DON'T_PLAY
+    # The chances are still worked out and shown. "pair_rule": false leaves pairs to the odds again.
+    pair_rule: bool = True
+    pair_rule_low_ranks: list = field(default_factory=lambda: ["2", "3"])
+    pair_rule_high_cards: list = field(default_factory=lambda: ["A", "K", "Q", "J"])
+    # The player's High Card rule (2026-12-12): nothing made from the hole cards and the flop, but an A, K, Q or J in the
+    # hole -> PLAY, whatever the odds say. Without one of those cards the odds decide as usual. "high_card_rule": false
+    # turns it off.
+    high_card_rule: bool = True
+    high_card_rule_ranks: list = field(default_factory=lambda: ["A", "K", "Q", "J"])
 
     def validate(self):
         ranks = []
@@ -226,6 +240,14 @@ class EngineConfig:
         self.ante_paytable = {str(name): float(value) for name, value in dict(self.ante_paytable).items()}
         self.dealer_samples = max(1, int(self.dealer_samples))
         self.uncertain_confidence = float(self.uncertain_confidence)
+        self.pair_rule = bool(self.pair_rule)
+        self.high_card_rule = bool(self.high_card_rule)
+        for name in ("pair_rule_low_ranks", "pair_rule_high_cards", "high_card_rule_ranks"):
+            ranks = ["10" if str(rank).strip().upper() == "T" else str(rank).strip().upper() for rank in getattr(self, name)]
+            unknown = [rank for rank in ranks if rank not in RANK_VALUES]
+            if unknown:
+                raise ValueError("Unknown rank(s) in %s: %s" % (name, ", ".join(unknown)))
+            setattr(self, name, ranks)
         return self
 
 
@@ -366,6 +388,30 @@ def _group_flags(checks):
     return flags
 
 
+def pair_rule_verdict(player, flop, config):
+    """What the player's pair rule says, as (decision, sentence), or None when the made hand is not exactly one Pair."""
+    if evaluate_hand(player + flop)["category"] != 2:
+        return None
+    ranks = _ranks(player + flop)
+    pair = next(rank for rank in ranks if ranks.count(rank) == 2)
+    if pair in config.pair_rule_low_ranks:
+        return PLAY, "pair of %ss" % pair
+    held = [rank for rank in _ranks(player) if rank in config.pair_rule_high_cards]
+    wanted = "/".join(config.pair_rule_high_cards)
+    if held:
+        return PLAY, "pair of %ss with %s in your hand" % (pair, held[0])
+    return DONT_PLAY, "pair of %ss and no %s in your hand" % (pair, wanted)
+
+
+def high_card_rule_verdict(player, flop, config):
+    """What the player's High Card rule says, as (PLAY, sentence), or None when it has nothing to say: the made hand is not
+    High Card, or neither hole card is one of the named ranks (the odds decide then)."""
+    if evaluate_hand(player + flop)["category"] != 1:
+        return None
+    held = [rank for rank in _ranks(player) if rank in config.high_card_rule_ranks]
+    return (PLAY, "high card with %s in your hand" % held[0]) if held else None
+
+
 def detect_player_decision(player_cards, flop_cards, config=None, background=False):
     """The decision for five confirmed cards. Raises InvalidCardError on bad input.
 
@@ -394,7 +440,7 @@ def detect_player_decision(player_cards, flop_cards, config=None, background=Fal
                      "player's cards" if config.high_card_source == "player"
                      else "player's cards or the flop"))
 
-    chances = None
+    chances, by_rule = None, False
     if config.decision_source == "odds":
         if background:
             chances = flop_odds.odds_if_ready(player, flop, config.ante_paytable, config.dealer_samples)
@@ -407,6 +453,16 @@ def detect_player_decision(player_cards, flop_cards, config=None, background=Fal
             reason = "%s; calling averages %+.2f antes, folding -1.00 (%s)" % (
                 flop_odds.summary(chances), chances["ev_call"],
                 "calling loses less" if decision == PLAY else "folding loses less")
+            verdict, name = pair_rule_verdict(player, flop, config) if config.pair_rule else None, "pair"
+            if verdict is None and config.high_card_rule:
+                # Only where it changes something: when the odds already say PLAY there is nothing for the rule to override.
+                verdict, name = high_card_rule_verdict(player, flop, config), "High Card"
+                if verdict and verdict[0] == decision:
+                    verdict = None
+            if verdict:
+                by_rule, decision = True, verdict[0]
+                reason = "Your %s rule: %s. %s; calling averages %+.2f antes, folding -1.00" % (
+                    name, verdict[1], flop_odds.summary(chances), chances["ev_call"])
 
     return {
         "player_cards": player,
@@ -419,6 +475,7 @@ def detect_player_decision(player_cards, flop_cards, config=None, background=Fal
         "decision": decision,
         "reason": reason,
         "odds": chances,
+        "my_rule_applied": by_rule,          # one of the player's own rules (pair / High Card) made this decision, not the odds
         "dry_run": DRY_RUN,
     }
 

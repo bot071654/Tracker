@@ -875,3 +875,15 @@ def test_an_uncertain_card_is_named_beside_the_chances(application):
     update["scenario"]["uncertain_cards"] = ["KD"]
     application._show_engine_decision(update)
     assert application.decision_banner.detail == "CHECK KD | " + flop_odds.summary(update["scenario"]["odds"])
+
+
+def test_the_banner_says_when_my_pair_rule_decided(application):
+    from poker import scenario_engine
+    application.start()
+    application.tracker._fake = True
+    found = scenario_engine.detect_player_decision(["8S", "9C"], ["8H", "4D", "2C"])
+    update = payload(found["decision"], round_id=8)
+    update["scenario"].update(odds=found["odds"], my_rule_applied=True)
+    application._show_engine_decision(update)
+    assert application.decision_banner.text == "DON'T PLAY"
+    assert application.decision_banner.detail.startswith("MY RULE | WIN ")
