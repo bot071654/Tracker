@@ -131,3 +131,17 @@ def test_the_flop_rules_window_shows_them_above_the_saved_rules():
         window.destroy()
     finally:
         root.destroy()
+
+
+# -- the saved rules can ask for a jack too (1.3.2) -------------------------------------------------------------------------
+
+def test_the_rule_editor_offers_the_condition_with_a_jack_and_it_matches_one():
+    from poker import scenarios
+    from poker.board_features import HIGH_AKQ_HOLE, HIGH_AKQJ_HOLE, describe_flop
+    assert HIGH_AKQJ_HOLE in scenarios.CONDITION_CHOICES and HIGH_AKQ_HOLE in scenarios.CONDITION_CHOICES
+    jack = describe_flop(["JS", "3C"], ["8H", "5D", "2S"])
+    ten = describe_flop(["10S", "3C"], ["8H", "5D", "2S"])
+    assert scenarios.condition_holds(HIGH_AKQJ_HOLE, jack) and not scenarios.condition_holds(HIGH_AKQ_HOLE, jack)
+    assert not scenarios.condition_holds(HIGH_AKQJ_HOLE, ten)
+    rule = scenarios.flop_rule("High Card", HIGH_AKQJ_HOLE, scenarios.PLAY)
+    assert rule["name"] == "If High Card with one of my two cards is A, K, Q or J, play on"

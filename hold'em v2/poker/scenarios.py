@@ -16,6 +16,7 @@ import os
 
 from poker.board_features import (
     BOARD_CONDITIONS, DRAWS, FLOP_PAIRED, FLOP_SLOTS, HIGH_AKQ, HIGH_AKQ_HOLE,
+    HIGH_AKQJ_HOLE, HIGH_CARDS_WITH_JACK,
     HIGH_CARDS, HOLE_SLOTS, OVERCARDS, PAIR_SOURCES, describe_flop_from_slots,
 )
 from poker.hand_evaluator import HAND_NAMES
@@ -278,6 +279,8 @@ def _matches_condition(condition, features):
         return features.get("highest") in HIGH_CARDS
     if condition == HIGH_AKQ_HOLE:
         return features.get("highest_hole") in HIGH_CARDS
+    if condition == HIGH_AKQJ_HOLE:
+        return features.get("highest_hole") in HIGH_CARDS_WITH_JACK
     logger.warning("Unknown scenario condition: %r", condition)
     return False
 

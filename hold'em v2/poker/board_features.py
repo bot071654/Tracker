@@ -62,7 +62,12 @@ HIGH_AKQ = "highest card showing is A, K or Q"
 HIGH_AKQ_HOLE = "one of my two cards is A, K or Q"
 HIGH_CARDS = ["A", "K", "Q"]
 
-BOARD_CONDITIONS = [FLOP_PAIRED, HIGH_AKQ, HIGH_AKQ_HOLE]
+# The player's own wider version of HIGH_AKQ_HOLE, with the jack (1.3.2). A separate choice rather than a change to the one
+# above, so rules already saved, and the statistics that score HIGH_AKQ_HOLE, keep meaning what they meant.
+HIGH_AKQJ_HOLE = "one of my two cards is A, K, Q or J"
+HIGH_CARDS_WITH_JACK = ["A", "K", "Q", "J"]
+
+BOARD_CONDITIONS = [FLOP_PAIRED, HIGH_AKQ, HIGH_AKQ_HOLE, HIGH_AKQJ_HOLE]
 
 
 def flush_draw(cards):
