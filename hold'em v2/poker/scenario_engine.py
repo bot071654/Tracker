@@ -412,6 +412,27 @@ def high_card_rule_verdict(player, flop, config):
     return (PLAY, "high card with %s in your hand" % held[0]) if held else None
 
 
+def banner_rules(config):
+    """In words, what decides the banner's PLAY / DON'T PLAY under `config`, top to bottom: the window that lists the saved
+    flop rules shows this above them, so the two are not taken for the same thing."""
+    def cards(ranks):
+        return ", ".join(ranks[:-1]) + " or " + ranks[-1] if len(ranks) > 1 else "".join(ranks)
+
+    if config.decision_source != "odds":
+        return ["The ten pattern rules (decision_source is \"patterns\" in scenario_engine.json)."]
+    lines = []
+    if config.pair_rule:
+        low = " or ".join("%ss" % rank for rank in config.pair_rule_low_ranks)
+        lines += ["Pair of %s: PLAY" % low,
+                  "Higher pair with %s in my hand: PLAY" % cards(config.pair_rule_high_cards),
+                  "Higher pair without one: DON'T PLAY"]
+    if config.high_card_rule:
+        lines.append("High Card with %s in my hand: PLAY" % cards(config.high_card_rule_ranks))
+    lines.append("Anything else: by the WIN / LOSE / DRAW chances" if lines
+                 else "Every hand: by the WIN / LOSE / DRAW chances")
+    return lines
+
+
 def detect_player_decision(player_cards, flop_cards, config=None, background=False):
     """The decision for five confirmed cards. Raises InvalidCardError on bad input.
 

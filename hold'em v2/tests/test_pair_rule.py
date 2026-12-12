@@ -97,3 +97,37 @@ def test_when_the_odds_already_say_play_the_rule_is_not_claimed():
 def test_without_a_named_card_the_odds_decide_a_high_card_hand():
     result = se.detect_player_decision(["3C", "7D"], ["JH", "QS", "2D"])
     assert result["decision"] == se.DONT_PLAY and result["my_rule_applied"] is False
+
+
+# -- the rule window says what the banner follows ---------------------------------------------------------------------------
+
+def test_the_banner_rules_are_listed_in_words():
+    assert se.banner_rules(se.EngineConfig().validate()) == [
+        "Pair of 2s or 3s: PLAY",
+        "Higher pair with A, K, Q or J in my hand: PLAY",
+        "Higher pair without one: DON'T PLAY",
+        "High Card with A, K, Q or J in my hand: PLAY",
+        "Anything else: by the WIN / LOSE / DRAW chances"]
+
+
+def test_the_list_follows_the_settings():
+    off = se.EngineConfig(pair_rule=False, high_card_rule=False).validate()
+    assert se.banner_rules(off) == ["Every hand: by the WIN / LOSE / DRAW chances"]
+    assert "pattern" in se.banner_rules(se.EngineConfig(decision_source="patterns").validate())[0]
+
+
+def test_the_flop_rules_window_shows_them_above_the_saved_rules():
+    import tkinter as tk
+    from ui import rule_windows
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("no display")
+    root.withdraw()
+    try:
+        window = rule_windows.FlopRules(root)
+        assert window.banner_rules == se.banner_rules(se.load_engine_config())
+        assert "banner does not follow this list" in window.list_heading
+        window.destroy()
+    finally:
+        root.destroy()

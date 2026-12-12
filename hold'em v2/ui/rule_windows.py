@@ -9,6 +9,7 @@ import logging
 import tkinter as tk
 from tkinter import messagebox, ttk
 
+from poker import scenario_engine
 from poker import scenarios
 from poker import teaching
 import round_lifecycle
@@ -23,6 +24,10 @@ class _RuleWindow(tk.Toplevel):
     section = None
     heading = ""
     explanation = ""
+    list_heading = "Rules, in the order they are checked:"
+
+    def build_notice(self, parent):
+        """Something to show above the choosers; nothing by default."""
 
     def __init__(self, parent, on_change=None):
         super().__init__(parent)
@@ -40,6 +45,7 @@ class _RuleWindow(tk.Toplevel):
                   font=("Segoe UI", 13, "bold")).pack(anchor="w")
         ttk.Label(frame, text=self.explanation, wraplength=520,
                   justify="left", foreground="#444").pack(anchor="w", pady=(2, 10))
+        self.build_notice(frame)
 
         self.choosers = ttk.Frame(frame)
         self.choosers.pack(fill="x")
@@ -51,7 +57,7 @@ class _RuleWindow(tk.Toplevel):
         ttk.Separator(frame).pack(fill="x", pady=10)
         header = ttk.Frame(frame)
         header.pack(fill="x")
-        ttk.Label(header, text="Rules, in the order they are checked:",
+        ttk.Label(header, text=self.list_heading,
                   font=("Segoe UI", 10, "bold")).pack(side="left")
 
         self.listbox = tk.Listbox(frame, height=8, width=72,
@@ -250,6 +256,16 @@ class FlopRules(_RuleWindow):
         "still to come - so the second box asks what you are drawing to, worked "
         "out from the cards on the table."
     )
+
+    list_heading = "My saved rules (used by Teach; the banner does not follow this list):"
+
+    def build_notice(self, parent):
+        """What actually drives the banner, read from the engine's settings - shown here, read-only, above the saved rules."""
+        box = ttk.LabelFrame(parent, text="Rules the banner follows", padding=(8, 4))
+        box.pack(fill="x", pady=(0, 10))
+        self.banner_rules = scenario_engine.banner_rules(scenario_engine.load_engine_config())
+        ttk.Label(box, text="\n".join(self.banner_rules), justify="left",
+                  font=("Segoe UI", 9, "bold")).pack(anchor="w")
 
     def actions(self):
         return scenarios.FLOP_ACTIONS
